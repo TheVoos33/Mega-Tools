@@ -7,16 +7,27 @@ import com.thevoos.megatools.items.MultiToolItem;
 import com.thevoos.megatools.menu.ToolMenu;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.event.entity.player.PlayerDestroyItemEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Server side of auto-swap. Swapping out moves a stored tool into the hand and stores the original tool
@@ -29,6 +40,9 @@ public final class ToolSwapper
     public static final int SWAP_BACK = -1;
     /** Slot value requesting a swap to the last tool swapped to. */
     public static final int SWAP_LAST = -2;
+
+    /** Tools to give back at the end of the tick, carried by swapped-out tools that broke. */
+    private static final Map<ServerPlayer, List<ItemStack>> PENDING_RESTORES = new HashMap<>();
 
     private ToolSwapper()
     {
@@ -114,14 +128,64 @@ public final class ToolSwapper
         playSwapSound(player);
     }
 
-    /** Gives the original tool back when a swapped-out tool breaks. */
+    /** Queues the carried tool when a swapped-out tool breaks from durability loss; called just before it shrinks. */
+    public static void onToolBreaking(ItemStack stack, @Nullable LivingEntity owner)
+    {
+        SwapOrigin origin = ModDataComponents.SWAP_ORIGIN.get(stack);
+        if (origin != null && owner != null)
+            queueRestore(owner, origin.tool().copy());
+    }
+
+    /** Queues the carried tool when a swapped-out tool is destroyed in a way that skips durability loss. */
     public static void onItemDestroyed(PlayerDestroyItemEvent event)
     {
         SwapOrigin origin = ModDataComponents.SWAP_ORIGIN.get(event.getOriginal());
-        if (origin == null)
-            return;
+        if (origin != null && event.getEntity() instanceof ServerPlayer player)
+            queueRestore(player, origin.tool().copy());
+    }
 
-        restore(event.getEntity(), origin.tool().copy());
+    /** Gives back the queued tools once vanilla has finished clearing the broken tool's hand. */
+    public static void onServerTick(TickEvent.ServerTickEvent event)
+    {
+        if (event.phase != TickEvent.Phase.END)
+            return;
+        if (PENDING_RESTORES.isEmpty())
+            return;
+        Map<ServerPlayer, List<ItemStack>> pending = new HashMap<>(PENDING_RESTORES);
+        PENDING_RESTORES.clear();
+        pending.forEach((player, tools) -> tools.forEach(tool -> restore(player, tool)));
+    }
+
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event)
+    {
+        // runs before the player is saved, so the tool is saved with them
+        if (event.getEntity() instanceof ServerPlayer player)
+        {
+            List<ItemStack> tools = PENDING_RESTORES.remove(player);
+            if (tools != null)
+                tools.forEach(tool -> restore(player, tool));
+        }
+    }
+
+    public static void onServerStopped(ServerStoppedEvent event)
+    {
+        PENDING_RESTORES.clear();
+    }
+
+    /**
+     * Queues the tool for a player, or drops it for any other entity. A break that also fires the destroy event
+     * queues the same tool twice, so an equal queued tool is skipped.
+     */
+    private static void queueRestore(LivingEntity owner, ItemStack tool)
+    {
+        if (owner instanceof ServerPlayer player)
+        {
+            List<ItemStack> tools = PENDING_RESTORES.computeIfAbsent(player, p -> new ArrayList<>());
+            if (tools.stream().noneMatch(queued -> ItemStack.matches(queued, tool)))
+                tools.add(tool);
+        }
+        else if (owner.level() instanceof ServerLevel)
+            owner.spawnAtLocation(tool);
     }
 
     /** Returns whether the stack is a Mega Tool or a swapped-out tool carrying one. */
@@ -142,10 +206,12 @@ public final class ToolSwapper
         return origin != null && !origin.tool().getItem().canBeHurtBy(source);
     }
 
-    /** Puts the tool in the empty main hand, or else in the inventory, and tells the player. */
+    /** Puts the tool in the empty main hand, or else in the inventory, and tells the player; drops it if they died. */
     private static void restore(Player player, ItemStack tool)
     {
-        if (player.getMainHandItem().isEmpty())
+        if (!player.isAlive())
+            player.drop(tool, false);
+        else if (player.getMainHandItem().isEmpty())
             player.setItemInHand(InteractionHand.MAIN_HAND, tool);
         else
             giveOrDrop(player, tool);

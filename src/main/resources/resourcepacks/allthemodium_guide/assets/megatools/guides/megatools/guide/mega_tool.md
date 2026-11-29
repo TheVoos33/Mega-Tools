@@ -13,12 +13,14 @@ item_ids:
 
 <ItemImage id="megatools:mega_tool" scale="3" />
 
-* Breaks every block in one hit and is the right tool for every block, [upgrades](allthemodium_upgrades.md) required
-  for vibranium and unobtainium ores.
+* Breaks every block in one hit and is the right tool for every block. Blocks that need an Allthemodium tool
+  or better need [upgrades](allthemodium_upgrades.md); until then it mines them at normal tool speed, without the one hit.
+* Hard blocks no tool is right for, such as reinforced deepslate, also break in one hit.
+  Switch off **One-hit hard blocks** in the [settings](controls_and_settings.md) to mine them like an empty hand.
 * **Delayed Break**: a short pause between blocks while you hold left click. A new click always breaks
   at once. Switch it off in the [tool menu](tool_menu.md).
-* Never wears out and doesn't burn.
-* Attack damage 28, attack speed 3.5, 36 slots of [tool storage](tool_storage.md).
+* Never wears out. When dropped it can't burn, blow up or be destroyed by cactus, but still despawns like any item.
+* Attack damage 28 and attack speed 3.5 (defaults), 36 slots of [tool storage](tool_storage.md).
 * Has every paxel ability.
 
 ## Crafting

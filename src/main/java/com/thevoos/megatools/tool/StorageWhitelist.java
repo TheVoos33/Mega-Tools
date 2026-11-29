@@ -290,7 +290,7 @@ public final class StorageWhitelist
                 "mininggadgets:mininggadget_simple", "mininggadgets:mininggadget_fancy", "mininggadgets:mininggadget"));
         DEFAULT_ITEMS.put("ae2", List.of("ae2:memory_card"));
         DEFAULT_ITEMS.put("ae2netanalyser", List.of("ae2netanalyser:network_analyser"));
-        DEFAULT_ITEMS.put("extendedae", List.of("extendedae:wireless_tool"));
+        DEFAULT_ITEMS.put("expatternprovider", List.of("expatternprovider:wireless_tool")); // ExtendedAE
         DEFAULT_ITEMS.put("advancedperipherals", List.of("advancedperipherals:computer_tool", "advancedperipherals:memory_card"));
         DEFAULT_ITEMS.put("integrateddynamics", List.of("integrateddynamics:labeller"));
         DEFAULT_ITEMS.put("functionalstorage", List.of("functionalstorage:configuration_tool", "functionalstorage:linking_tool"));

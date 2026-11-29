@@ -16,7 +16,7 @@ public final class ModNetworking
     private ModNetworking() {}
 
     /** Protocol version; bump when a packet format changes. */
-    private static final String PROTOCOL = "5";
+    private static final String PROTOCOL = "6";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(MegaTools.id("main"),
             () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -36,6 +36,7 @@ public final class ModNetworking
         toServer(ApplyDefaultRulesPayload.class, ApplyDefaultRulesPayload::read, ServerPayloadHandler::handleApplyDefaultRules);
         toServer(ShaderLightPayload.class, ShaderLightPayload::read, ServerPayloadHandler::handleShaderLight);
         toServer(ToggleAbilityPayload.class, ToggleAbilityPayload::read, ServerPayloadHandler::handleToggleAbility);
+        toServer(OneHitHardBlocksPayload.class, OneHitHardBlocksPayload::read, ServerPayloadHandler::handleOneHitHardBlocks);
 
         // MegaToolPoke has no client-only imports, so this is safe on a dedicated server.
         toClient(MegaToolPokePayload.class, MegaToolPokePayload::read,

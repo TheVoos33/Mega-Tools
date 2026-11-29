@@ -115,7 +115,7 @@ Recipes marked *shapeless* can be placed in any arrangement.
 
 <img src="https://i.imgur.com/wxQYga8.png" width="96" align="right">
 
-- **Instant mining.** Breaks every block in one hit, and counts as the right tool for every block, so everything drops. Unbreakable blocks such as bedrock stay unbreakable. Blocks in the `megatools:not_mineable` tag are the exception: there the Mega Tool works like an empty hand. Flying, swimming and other mods' mining speed changes make no difference.
+- **Instant mining.** Breaks every block in one hit, and counts as the right tool for every block, so everything drops. Unbreakable blocks such as bedrock stay unbreakable. Blocks in the `megatools:not_mineable` tag are the exception: there the Mega Tool works like an empty hand. Hard blocks that no tool is right for, such as reinforced deepslate, also break in one hit unless you switch off **One-hit hard blocks** in the [settings](#settings). Flying, swimming and other mods' mining speed changes make no difference.
 - **Delayed Break.** While you **hold** left click, the Mega Tool pauses briefly between blocks so you don't dig further than you meant to. Every new click still breaks a block immediately. Switch it off in the [tool menu](#the-tool-menu) to break as fast as you can aim. The pause length can be changed in the [settings](#settings).
 - **Never wears out.** When dropped it can't burn, blow up or be destroyed by cactus, but still despawns like any item.
 - **Attack damage 28**, attack speed 3.5 and **36 slots** of [tool storage](#tool-storage-and-auto-swap).
@@ -136,14 +136,14 @@ The Mega Tool is an upgrade of the [Netherite Paxel](#paxels) in a smithing tabl
 
 These three tiers only exist when the **Allthemodium** mod is installed; without it they can't be seen or crafted. Upgrade the Mega Tool in a **smithing table**, one tier at a time. The upgrade keeps everything: stored tools, Enchantment Plates, torches, the Support Tool, settings and custom rules. Every tier works exactly like the Mega Tool (attack speed 3.5, 36 slots), with more attack damage.
 
-| Tier | Smithing table | Attack damage | Can break |
+| Tier | Smithing table | Attack damage | Right tool for |
 |---|---|:-:|---|
-| **Mega Tool** | – | 28 | everything except vibranium and unobtainium ore |
-| **Mega Tool – Allthemodium** | Mega Tool + Allthemodium Upgrade Smithing Template + Allthemodium Ingot | 38 | everything except unobtainium ore |
-| **Mega Tool – Vibranium** | Mega Tool – Allthemodium + Vibranium Upgrade Smithing Template + Vibranium Ingot | 48 | every block |
+| **Mega Tool** | – | 28 | every block except those that need an Allthemodium, Vibranium or Unobtainium tool |
+| **Mega Tool – Allthemodium** | Mega Tool + Allthemodium Upgrade Smithing Template + Allthemodium Ingot | 38 | every block except those that need a Vibranium or Unobtainium tool |
+| **Mega Tool – Vibranium** | Mega Tool – Allthemodium + Vibranium Upgrade Smithing Template + Vibranium Ingot | 48 | every block except those that need an Unobtainium tool |
 | **Mega Tool – Unobtainium** | Mega Tool – Vibranium + Unobtainium Upgrade Smithing Template + Unobtainium Ingot | 60 | every block |
 
-Which ores need which tier is set by the block tags `megatools:needs_allthemodium_mega_tool` and `megatools:needs_vibranium_mega_tool`.
+The tiers follow Allthemodium's own tool tiers: a block that needs an Allthemodium pickaxe needs at least the Allthemodium Mega Tool. With Allthemodium's own tags in this version, vibranium ore, unobtainium ore and the ancient stone blocks all need an Allthemodium tool, so the Allthemodium Mega Tool is enough for every one of them. On a block its tier is too weak for, a Mega Tool is the wrong tool, as Jade shows: it mines the block at its normal speed instead of in one hit, like a lower-tier pickaxe, and nothing drops. Which blocks need which tier is set by the block tags `megatools:needs_allthemodium_mega_tool`, `megatools:needs_vibranium_mega_tool` and `megatools:needs_unobtainium_mega_tool`.
 
 ---
 
@@ -405,6 +405,7 @@ Click the **gear** in the title bar of any tool menu to open your settings. Your
 | **Tool menu** | Classic or Compact, see [Classic or Compact](#classic-or-compact). |
 | **Mega Tool animation** | Poke or Vanilla, see [Mega Tool animation](#mega-tool-animation). |
 | **Delayed Break** | Pause between blocks while holding left click with Delayed Break on. Default 10 ticks (half a second). |
+| **One-hit hard blocks** | Whether the Mega Tools break hard blocks that no tool is right for (such as reinforced deepslate) in one hit. Off: they mine like with an empty hand. Your own choice, also on a server. On by default. |
 | **Plate on slot** | Show the loaded Enchantment Plate at the bottom right of the tool's slot. On by default. |
 | **Tool look** | 3D models or flat textures, see [3D models or flat textures](#3d-models-or-flat-textures). |
 
@@ -424,9 +425,10 @@ Forge 1.20.1 has no in-game config screen. The settings above can also be change
 | `/megatools animation true` or `false` | Mega Tool poke animation (`false`: the normal tool swing) |
 | `/megatools delayed_break <1-200>` | Ticks between blocks while holding left click with Delayed Break on (20 ticks = 1 second) |
 | `/megatools menu classic` or `compact` | Which tool menu opens |
+| `/megatools one_hit_hard_blocks true` or `false` | Mega Tools break hard blocks no tool is right for in one hit |
 | `/megatools plate_indicator true` or `false` | Loaded Enchantment Plate shown on the tool's slot |
 
-**Operators** can use `/megatools kit` to get every tool, Support Tools, Enchantment Plates, torches and enchanted books for testing, and `/megatools held_light true` or `false` to switch the held tool light on or off for every player on the server (saved in the server's `config/megatools-common.toml`, no restart needed). Both need operator rights, or cheats enabled in singleplayer or on a LAN world.
+**Operators** can use `/megatools kit` to get a ready-to-test set: a Stone Paxel with 60 uses left and every Mega Tool (with Allthemodium, all four tiers), each with a Support Tool and 64 torches inside; each Mega Tool stores the SFM Label Gun, AE2 Certus Quartz Wrench, Pipez Pipe Wrench, ExtendedAE ME Wireless Setup Kit and Create Wrench (those that are installed), shears with 2 uses left and 3 random storable items; and two Enchantment Plates named *Silk Touch* and *Fortune* holding those enchantments at their highest level, and `/megatools held_light true` or `false` to switch the held tool light on or off for every player on the server (saved in the server's `config/megatools-common.toml`, no restart needed). Both need operator rights, or cheats enabled in singleplayer or on a LAN world.
 
 
 ### 3D models or flat textures
@@ -455,6 +457,7 @@ All files are in the `config` folder and are created with their defaults on firs
 |---|---|---|---|
 | `megatools-startup.toml` | [Tool stats](#tool-stats) | client **and** server | on restart |
 | `megatools-common.toml` | Mega Tool hold delay (`megaToolHoldDelayTicks`) | client | at once |
+| `megatools-common.toml` | One-hit hard blocks (`megaToolOneHitHardBlocks`), each player's own choice; the game tells the server | client | at once |
 | `megatools-common.toml` | Tool menu style (`menuStyle`: `ASK`, `CLASSIC` or `ICONS`), each player's own choice | client | the next time a menu opens |
 | `megatools-common.toml` | Held tool light on or off (`heldLight`) | server | at once |
 | `megatools-common.toml` | Mega Tool animation (`megaToolAnimation`: `POKE` or `VANILLA`), each player's own choice | client | at once |
@@ -621,8 +624,9 @@ To take an item out of a tag again, list it under `"remove"`. This also works fo
 | `megatools:torches` | item | Allow other items in the torch slot. Torches don't need it: every torch is accepted already (every item that places a torch block, and every block item whose id ends with `_torch`). The light is always full brightness, and Place Torch places the item as a block. |
 | `megatools:mineable/paxel` | block | Decide what paxels mine at tool speed. Contains the vanilla pickaxe, axe, shovel and hoe `mineable` tags; add blocks that no tool tag covers. |
 | `megatools:not_mineable` | block | Blocks the Mega Tool is not the right tool for. It mines them like an empty hand: hand speed and only the drops a hand gets. Empty by default. Replaces `megatools:mega_tool_unbreakable` (removed in v1.2); blocks a datapack still puts in that tag are added to this one. |
-| `megatools:needs_allthemodium_mega_tool` | block | Blocks the regular Mega Tool can't break at all. By default Allthemodium's vibranium and unobtainium ores (empty without Allthemodium). Includes `megatools:needs_vibranium_mega_tool`. |
-| `megatools:needs_vibranium_mega_tool` | block | Blocks the Allthemodium Mega Tool can't break either. By default Allthemodium's unobtainium ores. The Vibranium and Unobtainium Mega Tools break every block. |
+| `megatools:needs_allthemodium_mega_tool` | block | Blocks the regular Mega Tool is the wrong tool for; it mines them at normal tool speed, without the one hit, and nothing drops. Contains `forge:needs_allthemodium_tool` (empty without Allthemodium) and `megatools:needs_vibranium_mega_tool`. |
+| `megatools:needs_vibranium_mega_tool` | block | Blocks the Allthemodium Mega Tool is the wrong tool for as well. Contains `forge:needs_vibranium_tool` and `megatools:needs_unobtainium_mega_tool`. |
+| `megatools:needs_unobtainium_mega_tool` | block | Blocks the Vibranium Mega Tool is the wrong tool for as well. Contains `forge:needs_unobtainium_tool`. The Unobtainium Mega Tool is the right tool for every block. |
 | `megatools:brushable` | block | Extra blocks Brush works on. Blocks built on vanilla suspicious sand (every block that extends `BrushableBlock` or has a `BrushableBlockEntity`) work without it. Add a modded block here if a vanilla brush brushes it but the tool doesn't. By default Witchery's suspicious graveyard dirt. |
 
 Two vanilla tag groups matter as well. Which tier a block needs still follows `minecraft:incorrect_for_stone_tool`, `…_iron_tool` and `…_diamond_tool` (the Mega Tool drops everything). The Enchantment Plate is in the `minecraft:enchantable/…` item tags for swords and mining tools, which is why the enchanting table offers it those enchantments. The paxels and the Mega Tool are deliberately **not** in `minecraft:pickaxes`, `minecraft:swords` and so on, because their enchantments must only come from plates.

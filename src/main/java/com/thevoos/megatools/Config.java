@@ -20,6 +20,13 @@ public class Config
                      "Only applies while the tool's \"Delayed Break\" toggle is ON. Rapid individual clicks are never delayed.")
             .defineInRange("megaToolHoldDelayTicks", 10, HOLD_DELAY_MIN, HOLD_DELAY_MAX); // 0.5 seconds
 
+    /** Whether the player's Mega Tools break hard blocks that no tool is right for in one hit; sent to the server. */
+    public static final ForgeConfigSpec.BooleanValue MEGA_TOOL_ONE_HIT_HARD_BLOCKS = BUILDER
+            .comment("Whether the Mega Tools break hard blocks that no tool is right for in one hit, such as reinforced deepslate.",
+                     "false: they are mined like with an empty hand.",
+                     "A setting of your own game: a server uses each player's own choice.")
+            .define("megaToolOneHitHardBlocks", true);
+
     /** Server switch for the light blocks placed around players holding a tool with torches. */
     public static final ForgeConfigSpec.BooleanValue HELD_LIGHT = BUILDER
             .comment("Whether a held tool with torches in its torch slot lights the area around the player.",

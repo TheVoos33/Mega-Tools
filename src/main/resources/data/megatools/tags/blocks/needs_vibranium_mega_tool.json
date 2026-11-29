@@ -1,8 +1,9 @@
 {
   "replace": false,
   "values": [
+    "#megatools:needs_unobtainium_mega_tool",
     {
-      "id": "allthemodium:unobtainium_ore",
+      "id": "#forge:needs_vibranium_tool",
       "required": false
     }
   ]

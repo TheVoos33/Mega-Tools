@@ -19,6 +19,7 @@ import net.minecraftforge.client.event.RegisterClientCommandsEvent;
  *   <li>{@code /megatools animation true|false}: the Mega Tool poke animation</li>
  *   <li>{@code /megatools delayed_break <ticks>}: ticks between breaks while Delayed Break is on</li>
  *   <li>{@code /megatools menu classic|compact}: the tool menu layout</li>
+ *   <li>{@code /megatools one_hit_hard_blocks true|false}: one-hit hard blocks that no tool is right for</li>
  *   <li>{@code /megatools plate_indicator true|false}: the loaded plate indicator on the tool's slot</li>
  * </ul>
  * Without a value, each shows the current setting. Unknown subcommands are passed on to the server.
@@ -53,6 +54,15 @@ public final class ClientCommands
                         .executes(ctx -> showMenu(ctx))
                         .then(Commands.literal("classic").executes(ctx -> setMenu(ctx, MenuStyle.CLASSIC)))
                         .then(Commands.literal("compact").executes(ctx -> setMenu(ctx, MenuStyle.ICONS))))
+                .then(Commands.literal("one_hit_hard_blocks")
+                        .executes(ctx -> showOneHitHardBlocks(ctx))
+                        .then(Commands.argument("on", BoolArgumentType.bool())
+                                .executes(ctx ->
+                                {
+                                    Config.MEGA_TOOL_ONE_HIT_HARD_BLOCKS.set(BoolArgumentType.getBool(ctx, "on"));
+                                    Config.MEGA_TOOL_ONE_HIT_HARD_BLOCKS.save();
+                                    return showOneHitHardBlocks(ctx);
+                                })))
                 .then(Commands.literal("plate_indicator")
                         .executes(ctx -> showPlateIndicator(ctx))
                         .then(Commands.argument("on", BoolArgumentType.bool())
@@ -72,6 +82,11 @@ public final class ClientCommands
     private static int showPlateIndicator(CommandContext<CommandSourceStack> ctx)
     {
         return send(ctx, Component.translatable("command.megatools.plate_indicator", onOff(Config.PLATE_INDICATOR.get())));
+    }
+
+    private static int showOneHitHardBlocks(CommandContext<CommandSourceStack> ctx)
+    {
+        return send(ctx, Component.translatable("command.megatools.one_hit_hard_blocks", onOff(Config.MEGA_TOOL_ONE_HIT_HARD_BLOCKS.get())));
     }
 
     private static int showDelay(CommandContext<CommandSourceStack> ctx)

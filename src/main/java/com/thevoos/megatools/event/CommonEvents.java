@@ -30,6 +30,9 @@ public final class CommonEvents
         MinecraftForge.EVENT_BUS.addListener(EnchantmentPlateItem::onTagsUpdated);
 
         MinecraftForge.EVENT_BUS.addListener(ToolSwapper::onItemDestroyed);
+        MinecraftForge.EVENT_BUS.addListener(ToolSwapper::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(ToolSwapper::onLogout);
+        MinecraftForge.EVENT_BUS.addListener(ToolSwapper::onServerStopped);
         MinecraftForge.EVENT_BUS.addListener(AnvilGuard::onAnvilUpdate);
 
         MinecraftForge.EVENT_BUS.addListener(DisabledToolHandler::onLeftClickBlock);

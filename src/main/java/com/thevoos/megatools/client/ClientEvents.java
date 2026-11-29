@@ -52,7 +52,7 @@ public final class ClientEvents
             MegaToolMining.setClientInTick(true);
     }
 
-    /** Updates auto-swap pre-selection and handles the mod's keys. */
+    /** Updates auto-swap pre-selection, sends changed settings to the server and handles the mod's keys. */
     public static void onClientTick(TickEvent.ClientTickEvent event)
     {
         if (event.phase != TickEvent.Phase.END)
@@ -69,6 +69,7 @@ public final class ClientEvents
         }
 
         AutoSwapClient.update(mc);
+        MegaToolMining.syncClientSetting();
 
         // Drain all click counters so presses don't queue up.
         boolean openGui = false, switchPlate = false, swapTool = false, swapLast = false;

@@ -13,8 +13,8 @@ import java.nio.file.Path;
 
 /**
  * Adds the built-in {@code allthemodium_guide} resource pack when Allthemodium is installed. It adds the
- * Allthemodium upgrade guide page and replaces {@code models_3d_2d.png} and {@code mega_tool.md} with
- * versions covering the Allthemodium tiers. Keep its {@code mega_tool.md} in sync with the main guide's copy.
+ * Allthemodium upgrade guide page and replaces {@code mega_tool.md} with a version covering the Allthemodium
+ * tiers. Keep its {@code mega_tool.md} in sync with the main guide's copy.
  */
 public final class AllthemodiumGuide
 {

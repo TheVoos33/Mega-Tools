@@ -25,21 +25,24 @@ Mega Tool → **Allthemodium** → **Vibranium** → **Unobtainium**.
   rules move over to the upgraded tool.
 * Every tier works exactly like the Mega Tool: instant mining, Delayed Break, every paxel ability,
   36 slots of [tool storage](tool_storage.md), attack speed 3.5, never wears out and doesn't burn.
-* Each upgrade adds attack damage and lets the tool break tougher Allthemodium ores.
+* Each upgrade adds attack damage and makes the tool the right tool for tougher Allthemodium blocks.
 
-## Attack damage and what each tier breaks
+## Attack damage and the right tier for each block
 
-| Tool | Attack damage | Breaks |
+| Tool | Attack damage | Right tool for |
 |---|---|---|
-| Mega Tool | 28 | everything except vibranium and unobtainium ore |
-| Mega Tool – Allthemodium | 38 | everything except unobtainium ore |
-| Mega Tool – Vibranium | 48 | every block, including unobtainium ore |
+| Mega Tool | 28 | every block except those that need an Allthemodium, Vibranium or Unobtainium tool |
+| Mega Tool – Allthemodium | 38 | every block except those that need a Vibranium or Unobtainium tool |
+| Mega Tool – Vibranium | 48 | every block except those that need an Unobtainium tool |
 | Mega Tool – Unobtainium | 60 | every block |
 
-A tool that is too weak for a block says which upgrade it needs above the hotbar, for example
-*Needs a Vibranium Mega Tool or better*. The attack damage values are the defaults; a modpack can change
-them in `megatools-startup.toml`, and modpack developers can change which blocks need which tier (see
-[For modpack developers](modpack_developers.md)).
+The tiers follow Allthemodium's own tool tiers. With Allthemodium's own tags in this version, vibranium ore, unobtainium ore and the ancient stone blocks all need an Allthemodium tool, so the Allthemodium Mega Tool is enough for every one of them.
+
+On a block its tier is too weak for, the tool is the wrong tool, as Jade shows: it mines at normal speed
+instead of in one hit, like a lower-tier pickaxe, and nothing drops.
+
+Attack damage values are the defaults (`megatools-startup.toml`). Modpack developers can change which blocks
+need which tier, see [For modpack developers](modpack_developers.md).
 
 ## Recipes
 

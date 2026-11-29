@@ -9,6 +9,7 @@
     "AnvilMenuMixin",
     "ItemEntityAccessor",
     "ItemEntityMixin",
+    "ItemStackMixin",
     "ItemCombinerMenuAccessor",
     "RangedAttributeAccessor",
     "SmithingMenuMixin",

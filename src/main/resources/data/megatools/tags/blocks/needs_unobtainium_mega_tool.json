@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#forge:needs_unobtainium_tool",
+      "required": false
+    }
+  ]
+}

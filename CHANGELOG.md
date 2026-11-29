@@ -2,28 +2,37 @@
 
 ## v1.4
 
+Clients and servers must both run v1.4.
+
 ### Added
-- **Settings button** (gear) in every tool menu: tool menu style, Mega Tool animation, Delayed Break delay, plate on slot and tool look in one place. Changes are saved with *Done*; *Esc* or clicking outside cancels them.
+- **Settings button** (gear) in every tool menu: tool menu style, Mega Tool animation, Delayed Break delay, one-hit hard blocks, plate on slot and tool look in one place. Changes are saved with *Done*; *Esc* or clicking outside cancels them.
 - **Tool look** setting: 3D models or flat textures. It switches the built-in *Mega Tools Flat Textures* resource pack and stays in sync with *Options → Resource Packs*.
 - **Loaded plate on the slot**: the bottom right of a tool's slot shows the loaded Enchantment Plate: the first letter of its name if renamed, otherwise 1 or 2. Toggle it in the settings or with `/megatools plate_indicator true|false`.
-- **Load a plate from the menu**: hover an Enchantment Plate in the tool menu and press the swap key (**R**) to load it. The menu stays open.
+- **Load a plate from the menu**: hover an Enchantment Plate in the tool menu and press the swap key (**R** by default) to load it. The menu stays open.
 - Block tag `megatools:brushable` for modded brushable blocks (Witchery's suspicious graveyard dirt by default).
+- **One-hit hard blocks** setting (settings, config and `/megatools one_hit_hard_blocks true|false`): switch it off to mine hard blocks no tool is right for, such as reinforced deepslate, like with an empty hand instead of in one hit. Each player's own choice, also on a server.
 
 ### Fixed
 - **Brush** works on everything a vanilla brush works on, including renamed or modded suspicious blocks such as Lootr's *Sand* and *Gravel* in ocean ruins.
 - Combining two tools in an anvil, grindstone or crafting grid destroyed the second tool's contents; tools can no longer be combined.
 - The tool menu could write its contents into a tool that replaced the open one.
+- ExtendedAE's ME Wireless Setup Kit wasn't in the default storage whitelist (wrong mod id). Existing `megatools-storage-whitelist.json` files keep the old entry; delete the file to regenerate it.
 - Plates: merging equal levels lowered levels above the maximum; levels now go up to each enchantment's maximum level.
+- A swapped-out tool that broke (such as shears on a sheep, pumpkin or beehive) lost the paxel or Mega Tool inside it; the tool now comes back.
 
 ### Changed
 - A dropped swapped-out tool (Q or on death) keeps the paxel or Mega Tool inside and despawns like any item; it doesn't burn if that tool is fireproof, and can't be destroyed if it is a Mega Tool.
 - A dropped Mega Tool can't be destroyed by explosions or cactus; it still despawns.
 - Mega Tool tooltip: "Indestructible - Instant Mining".
 - Shorter tooltips in the tool menu.
-- Guide: clearer Support Tool, Paxel and Tool Storage pages; the Enchantment Plates page shows where the plates go, the gold frame, the switch key, loading a plate with the swap key and a picture of the loaded plate on the slot; with Allthemodium, the Mega Tool page notes the upgrades needed for vibranium and unobtainium ores.
+- Guide: clearer Support Tool, Paxel and Tool Storage pages; the Enchantment Plates page shows where the plates go, the gold frame, the switch key, loading a plate with the swap key and a picture of the loaded plate on the slot; with Allthemodium, the Mega Tool page notes the upgrades needed for tougher Allthemodium blocks.
+- Allthemodium: the Mega Tool tiers follow Allthemodium's own tool tier tags, so they need the same tier as Allthemodium's tools for every block, not just the ores. With Allthemodium's own tags in this version, vibranium ore, unobtainium ore and the ancient stone blocks all need an Allthemodium tool, so the Allthemodium Mega Tool is enough for every one of them. New block tag `megatools:needs_unobtainium_mega_tool`.
+- Allthemodium: a Mega Tool tier too weak for a block is now the wrong tool instead of being unable to break it. It mines the block at its normal tool speed instead of in one hit, like a lower-tier pickaxe, nothing drops, and Jade shows it as the wrong tool.
+- `/megatools kit` gives a ready-to-test set: a Stone Paxel with 60 uses left and every Mega Tool (all four tiers with Allthemodium), each with a Support Tool and torches inside; each Mega Tool stores the SFM Label Gun, AE2 Certus Quartz Wrench, Pipez wrench, ME Wireless Setup Kit and Create Wrench when installed, shears with 2 uses left and 3 random storable items; and *Silk Touch* and *Fortune* Enchantment Plates at the highest level.
 - Held light does no chunk tracking while it is switched off.
 - Delayed Break limits (1-200) are shared by the config, command and slider.
 - Source comments cleaned up.
+- Guide: tool pictures follow the selected tool look, the auto-swap picture no longer shows a fixed key, the tool menu pictures (also in the menu style picker) show the settings and guide buttons, and the Allthemodium page is shorter.
 - Guide: notes on combining tools, Mega Tool repair and dropping swapped-out tools; settings and config pages corrected.
 
 ## v1.3
