@@ -1,10 +1,8 @@
 package com.thevoos.megatools;
 
 /**
- * Names of the mod's key bindings (also their translation keys). Kept in common code so items can show
- * the CURRENT binding in tooltips with Component.keybind(...): the client resolves it every time the text
- * is drawn, including NeoForge modifiers ("Ctrl + R"), so rebinding in Controls updates every tooltip.
- * The KeyMappings themselves live in the client-only ModKeyMappings.
+ * Key binding names, which are also their translation keys. Kept in common code so tooltips can show
+ * the current binding with {@code Component.keybind}. The key mappings are in {@code ModKeyMappings}.
  */
 public final class KeyNames
 {
@@ -12,7 +10,7 @@ public final class KeyNames
     public static final String SWITCH_PLATE = "key.megatools.switch_plate";
     public static final String SWAP_TOOL = "key.megatools.swap_tool";
     public static final String SWAP_LAST = "key.megatools.swap_last";
-    /** + AbilityToggles.NAMES[i]: one key binding per ability toggle, e.g. key.megatools.toggle.strip. */
+    /** Prefix of the ability toggle key names; followed by an entry of {@code AbilityToggles.NAMES}. */
     public static final String TOGGLE_PREFIX = "key.megatools.toggle.";
 
     private KeyNames() {}

@@ -5,7 +5,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** Client -> server: Ctrl + R was pressed while holding a Mega Tools tool. Open its GUI. */
+/** Client to server: open the held tool's menu. */
 public record OpenToolGuiPayload() implements CustomPacketPayload
 {
     public static final OpenToolGuiPayload INSTANCE = new OpenToolGuiPayload();

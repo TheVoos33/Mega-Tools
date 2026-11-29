@@ -11,16 +11,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 
 /**
- * The stored tool a Mega Tools tool last swapped to (auto-swap / GUI quick swap): its storage slot and item.
- * "Swap to last tool" (Space + R) uses it no matter what block the player looks at. The slot is tried
- * first; if the tool was moved, the first stored tool of the same item is used.
+ * The stored tool a tool last swapped to, used by "swap to last tool". The slot is tried first, then the
+ * first stored tool of the same item.
  */
 public record LastSwap(int slot, Item item)
 {
-    /**
-     * By id, and an unknown id (its mod was removed) loads as air instead of failing: a component that
-     * can't be read can take the whole tool with it. Air never matches a stored tool (see ToolSwapper).
-     */
+    /** Item codec that reads an unknown id as air instead of failing, so a removed mod can't break the tool. */
     private static final Codec<Item> LENIENT_ITEM = ResourceLocation.CODEC.xmap(BuiltInRegistries.ITEM::get, BuiltInRegistries.ITEM::getKey);
 
     public static final Codec<LastSwap> CODEC = RecordCodecBuilder.create(instance -> instance.group(

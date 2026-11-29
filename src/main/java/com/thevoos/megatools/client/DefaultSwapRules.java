@@ -38,57 +38,43 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Default custom rules: swap rules a Mega Tools tool gets by itself, to save the player setting up
- * commonly used tools by hand.
+ * Loads {@code config/megatools-default-rules.json}, swap rules tools receive automatically:
  *
- * File: config/megatools-default-rules.json (created with defaults on first launch).
- *
+ * <pre>
  * {
  *   "rules": {
- *     "evilcraft": [                                  // mod id: the group is only used if that mod is installed
+ *     "evilcraft": [
  *       { "tool": "minecraft:flint_and_steel", "block": "evilcraft:hardened_blood" }
  *     ]
  *   }
  * }
+ * </pre>
  *
- * Each rule names the stored "tool" and exactly one of:
- *   "block": "modid:block"   only that block (or, with the item id of a part such as an AE2 P2P tunnel,
- *                            that part of a block made of parts)
- *   "tag":   "#modid:tag"    every block with that block tag
- *   "mod":   "modid"         every block from that mod
- * and optionally "blacklist": true, which makes it a blacklist filter (the tool is NOT pre-selected
- * for those blocks, see SwapRules.Rule#blacklist).
+ * Groups are keyed by mod id and only used if that mod is loaded. Each rule names the stored {@code tool} and
+ * exactly one of {@code block} (a block or part item id), {@code tag} (a block tag) or {@code mod}, plus an
+ * optional {@code "blacklist": true}.
  *
- * A default rule is COPIED onto a tool the first time the named tool is in that tool's storage (see
- * offer). From then on it is an ordinary rule of that tool: the player can change or remove it in the
- * Custom Rules GUI like any filter they set themselves. Each tool remembers which default rules it
- * already received (ModDataComponents.APPLIED_DEFAULT_RULES), so a removed one does not come back; a
- * rule added to the file later is still copied.
- *
- * The file stays on the client on purpose: every player can tune their own defaults. It is re-read
- * every time you join a world or server.
- *
- * "Save the file" (Custom Rules GUI, see #save) writes every custom rule of a tool to
- * config/megatools-saved-rules.json in exactly this format. Renamed to megatools-default-rules.json it
- * replaces this file, so a player can take their rules to another modpack or instance.
+ * <p>A default rule is copied onto a tool the first time the named tool is in its storage, and becomes an
+ * ordinary rule. Each tool records the defaults it has received, so removed ones don't return. The file is
+ * per player and re-read on every join. {@link #save} writes a tool's rules in the same format.
  */
 public final class DefaultSwapRules
 {
     public static final String FILE_NAME = "megatools-default-rules.json";
-    /** Written by "Save the file" in the Custom Rules GUI; same format as FILE_NAME. */
+    /** File written by {@link #save}. */
     public static final String SAVED_FILE_NAME = "megatools-saved-rules.json";
-    /** Format of the file. 1 (no "version" key): Mega Tools 1.0. */
+    /** Current file format version. */
     private static final int VERSION = 2;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     private static SwapRules rules = SwapRules.EMPTY;
     private static boolean loaded = false;
-    /** File rule -> the filter it becomes on a tool (see asFilter). */
+    /** Maps a file rule to the filter it becomes on a tool. */
     private static final Map<SwapRules.Rule, SwapRules.Rule> FILTERS = new HashMap<>();
 
     private DefaultSwapRules() {}
 
-    /** The default rules of the installed mods. */
+    /** Returns the default rules of the loaded mods. */
     public static SwapRules get()
     {
         if (!loaded)
@@ -97,10 +83,8 @@ public final class DefaultSwapRules
     }
 
     /**
-     * Copies the default rules this tool hasn't received yet onto it (the server does the saving, see
-     * ApplyDefaultRulesPayload). Only rules whose tool is in the storage right now are copied, so a tool
-     * doesn't collect rules for tools it never holds. Called by AutoSwapClient when the held tool, its
-     * storage or its rules changed; cheap when there is nothing to do.
+     * Sends the server the default rules this tool hasn't received yet whose tool is in its storage. Called
+     * when the held tool, its storage or its rules change.
      */
     public static void offer(ItemStack held, ItemContainerContents storage)
     {
@@ -138,10 +122,8 @@ public final class DefaultSwapRules
     }
 
     /**
-     * A rule of the file as a filter of the Custom Rules GUI. A filter slot shows an item, and the file
-     * names only a tag or a mod id for those rules, so a tag rule gets the first block of its tag and a
-     * mod rule the first block (else item) of that mod. If there is none the rule is used as it is: it
-     * still matches, its slot just shows a barrier.
+     * Returns the rule as a filter. A filter slot shows an item, so a tag rule shows the first block of its
+     * tag and a mod rule the first block or item of that mod; without one, the rule is used as is.
      */
     private static SwapRules.Rule asFilter(SwapRules.Rule rule)
     {
@@ -177,7 +159,7 @@ public final class DefaultSwapRules
         });
     }
 
-    /** (Re)reads the file. Creates it with defaults if it doesn't exist. Never throws. */
+    /** Reads the file, creating it with defaults if missing. Never throws. */
     public static void reload()
     {
         loaded = true;
@@ -192,7 +174,7 @@ public final class DefaultSwapRules
             try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8))
             {
                 JsonReader json = new JsonReader(reader);
-                json.setLenient(true); // tolerate // comments and trailing commas typed by hand
+                json.setLenient(true); // allows hand-written comments and trailing commas
                 root = JsonParser.parseReader(json).getAsJsonObject();
             }
 
@@ -232,15 +214,15 @@ public final class DefaultSwapRules
         }
         catch (Exception e)
         {
-            // A typo in the file must never crash the game: keep running without default rules.
+            // An invalid file must not crash the game.
             rules = SwapRules.EMPTY;
             MegaTools.LOGGER.error("[{}] could not be read, default rules disabled until it is fixed", FILE_NAME, e);
         }
     }
 
     /**
-     * One rule object, or null if it has no valid "tool", not exactly one valid "block" / "tag" / "mod", or a
-     * "blacklist" that isn't true or false.
+     * Returns the rule, or null if it lacks a valid {@code tool}, has not exactly one valid target, or has a
+     * non-boolean {@code blacklist}.
      */
     private static SwapRules.Rule readRule(JsonObject json)
     {
@@ -259,17 +241,16 @@ public final class DefaultSwapRules
         }
         if (json.has("tag"))
         {
-            // The target of a default tag rule is the tag itself: there is no block it was picked from.
             ResourceLocation tag = id(json, "tag");
             return tag == null ? null : new SwapRules.Rule(tool, tag, SwapRules.Mode.TAG, Optional.of(tag), blacklist);
         }
-        // Whole mod: only the namespace of the target matters (see SwapRules.Rule#matches).
+        // Only the namespace matters for a mod rule.
         String mod = string(json, "mod");
         ResourceLocation target = mod == null ? null : ResourceLocation.tryBuild(mod, "any");
         return target == null ? null : new SwapRules.Rule(tool, target, SwapRules.Mode.MOD, Optional.empty(), blacklist);
     }
 
-    /** An optional true / false value: false if the key is missing, null if it is something else. */
+    /** Returns an optional boolean: false if missing, null if not a boolean. */
     private static Boolean bool(JsonObject json, String key)
     {
         JsonElement value = json.get(key);
@@ -287,7 +268,7 @@ public final class DefaultSwapRules
         return text.isEmpty() ? null : text;
     }
 
-    /** An id; a leading "#" (tags) is optional. */
+    /** Returns an id; a leading "#" is optional. */
     private static ResourceLocation id(JsonObject json, String key)
     {
         String text = string(json, key);
@@ -308,10 +289,7 @@ public final class DefaultSwapRules
         }
     }
 
-    /**
-     * One-time update of a file written by an older version: adds the default rules that are new since
-     * then. Everything already in the file is kept.
-     */
+    /** Updates a file from an older version: adds new default rules, keeping existing ones. */
     private static void upgrade(JsonObject root)
     {
         JsonObject defaults = defaultFile();
@@ -335,10 +313,8 @@ public final class DefaultSwapRules
     }
 
     /**
-     * "Save the file": writes all of a tool's custom rules to config/megatools-saved-rules.json, in the format
-     * of megatools-default-rules.json, so the saved file can replace it (also in another modpack).
-     * Overwrites an older save. Rules are grouped by the mod they need: the mod of the block (or the whole
-     * mod) a rule is for; for a tag rule, whose tag can come from any mod, the mod of the stored tool.
+     * Writes all of a tool's rules to {@link #SAVED_FILE_NAME} in the default rules format, overwriting an
+     * older save. Rules are grouped by the mod of their target; tag rules by the mod of the stored tool.
      *
      * @return the written file
      */
@@ -414,10 +390,9 @@ public final class DefaultSwapRules
         root.add("_example_rules", example);
 
         JsonObject groups = new JsonObject();
-        // Flint and Steel breaks EvilCraft's Hardened Blood into shards.
+        // Flint and Steel breaks Hardened Blood into shards.
         groups.add("evilcraft", blockRules("minecraft:flint_and_steel", "evilcraft:hardened_blood"));
-        // P2P tunnels are linked with the Memory Card, not the wrench. They are parts of a cable, not
-        // blocks: a "block" rule also matches the part under the crosshair (see AutoSwapClient).
+        // P2P tunnels are linked with the Memory Card; a block rule also matches the part under the crosshair.
         groups.add("ae2", blockRules("ae2:memory_card",
                 "ae2:me_p2p_tunnel", "ae2:item_p2p_tunnel", "ae2:fluid_p2p_tunnel", "ae2:fe_p2p_tunnel",
                 "ae2:redstone_p2p_tunnel", "ae2:light_p2p_tunnel"));
@@ -425,7 +400,7 @@ public final class DefaultSwapRules
         return root;
     }
 
-    /** One "block" rule per target, all for the same stored tool. */
+    /** Returns one block rule per target for the same stored tool. */
     private static JsonArray blockRules(String tool, String... blocks)
     {
         JsonArray rules = new JsonArray();

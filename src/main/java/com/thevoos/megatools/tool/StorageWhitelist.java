@@ -32,43 +32,35 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * Storage whitelist: gives the item tag #megatools:storable_item to items that have no suitable tag
- * (e.g. SFM's Label Gun, Construction Sticks, Building Gadgets) and to every item of the listed tags.
- * Tool storage only accepts items that have #megatools:storable_item, so this file never allows an
- * item directly: it only adds entries to that tag.
+ * Loads {@code config/megatools-storage-whitelist.json}, whose entries are added to
+ * {@code #megatools:storable_item} when item tags load (see {@code TagLoaderMixin}):
  *
- * File: config/megatools-storage-whitelist.json (created with defaults on first launch).
- *
+ * <pre>
  * {
  *   "version": 2,
- *   "tags": ["c:tools/wrench"],                       // every item with one of these tags gets the tag
+ *   "tags": ["c:tools/wrench"],
  *   "items": {
- *     "sfm": ["sfm:labelgun", "sfm:network_tool"],    // mod id -> items (or "#tags") that get the tag
+ *     "sfm": ["sfm:labelgun", "sfm:network_tool"],
  *     "constructionstick": ["constructionstick:iron_stick"]
  *   }
  * }
+ * </pre>
  *
- * A group under "items" is only applied if its mod id is loaded, so one file can list tools for mods
- * that a modpack doesn't have. Ids and tags that don't exist are skipped (optional tag entries).
- *
- * The file is read every time item tags are loaded (world load and /reload, see TagLoaderMixin) and its
- * entries are put in the tag in front of the datapacks' entries, so a datapack can take any of them out
- * again with a "remove" list. Tags are synced to clients by vanilla, so the
- * server's file decides and nothing else has to be sent. In singleplayer that's the client's own
- * config folder.
+ * Every item of a listed tag is added. An "items" group only applies when its mod is loaded, and unknown ids
+ * are skipped. The server's file decides, since tags are synced to clients.
  */
 public final class StorageWhitelist
 {
     public static final String FILE_NAME = "megatools-storage-whitelist.json";
-    /** Format of the file. 1 (no "version" key): Mega Tools 1.0, a plain whitelist without "tags". */
+    /** Current file format version. */
     private static final int VERSION = 2;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     private StorageWhitelist() {}
 
     /**
-     * (Re)reads the file, creating it with defaults if missing, and returns the entries to add to
-     * #megatools:storable_item. Never throws: a broken file gives no entries.
+     * Reads the file, creating it with defaults if missing, and returns the tag entries. Never throws; an invalid
+     * file gives no entries.
      */
     public static List<TagEntry> loadTagEntries()
     {
@@ -85,7 +77,7 @@ public final class StorageWhitelist
             try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8))
             {
                 JsonReader json = new JsonReader(reader);
-                json.setLenient(true); // tolerate // comments typed by hand
+                json.setLenient(true); // allows hand-written comments
                 root = JsonParser.parseReader(json).getAsJsonObject();
             }
 
@@ -120,14 +112,14 @@ public final class StorageWhitelist
         }
         catch (Exception e)
         {
-            // A typo in the file must never crash the game: run with the datapack tag only until it is fixed.
+            // An invalid file must not crash the game.
             itemIds.clear();
             tagIds.clear();
             MegaTools.LOGGER.error("[{}] could not be read, nothing is added to #{} until it is fixed",
                     FILE_NAME, ModTags.STORABLE_ITEM.location(), e);
         }
 
-        // Optional entries: an item or tag that doesn't exist is skipped instead of breaking the whole tag.
+        // Optional entries, so a missing item or tag doesn't break the tag.
         List<TagEntry> entries = new ArrayList<>();
         tagIds.forEach(id -> entries.add(TagEntry.optionalTag(id)));
         itemIds.forEach(id -> entries.add(TagEntry.optionalElement(id)));
@@ -135,11 +127,10 @@ public final class StorageWhitelist
     }
 
     /**
-     * Drops the file's tags that contain #megatools:storable_item themselves, directly or through other tags
-     * (a datapack tag that lists "#megatools:storable_item"). That tag and #megatools:storable_item would
-     * contain each other, and Minecraft then throws out BOTH: no item could be stored at all.
+     * Removes the file's tags that contain {@code #megatools:storable_item}, directly or through other tags.
+     * Such a cycle would make Minecraft drop both tags.
      *
-     * @param entriesOf a tag's entries from the datapacks (empty for an unknown tag), before tags are built
+     * @param entriesOf a tag's datapack entries (empty for an unknown tag)
      */
     public static List<TagEntry> withoutLoops(List<TagEntry> entries, Function<ResourceLocation, List<TagEntry>> entriesOf)
     {
@@ -158,7 +149,7 @@ public final class StorageWhitelist
         return kept;
     }
 
-    /** True if one of the tags in {@code todo}, or a tag they contain (at any depth), is #megatools:storable_item. */
+    /** Returns whether a tag in {@code todo}, or one it contains at any depth, is {@code #megatools:storable_item}. */
     private static boolean reachesStorable(Deque<ResourceLocation> todo, Function<ResourceLocation, List<TagEntry>> entriesOf)
     {
         Set<ResourceLocation> seen = new HashSet<>();
@@ -168,7 +159,7 @@ public final class StorageWhitelist
             if (tag.equals(ModTags.STORABLE_ITEM.location()))
                 return true;
             if (!seen.add(tag))
-                continue; // a loop among other tags: not ours to report, Minecraft logs it
+                continue; // a cycle among other tags; Minecraft reports it
             for (TagEntry inner : entriesOf.apply(tag))
             {
                 inner.visitRequiredDependencies(todo::push);
@@ -178,7 +169,7 @@ public final class StorageWhitelist
         return false;
     }
 
-    /** One entry of the file: an item id, or a tag ("#id", or a plain id in the "tags" list). */
+    /** Adds one entry: an item id, or a tag ("#id", or a plain id in the "tags" list). */
     private static void addEntry(String entry, boolean tagList, Set<ResourceLocation> itemIds, Set<ResourceLocation> tagIds)
     {
         boolean isTag = tagList || entry.startsWith("#");
@@ -203,10 +194,7 @@ public final class StorageWhitelist
         }
     }
 
-    /**
-     * One-time update of a file written by an older version: adds the "tags" list and the default
-     * tools that are new since then. Everything already in the file is kept.
-     */
+    /** Updates a file from an older version: adds the "tags" list and new default entries, keeping existing ones. */
     private static void upgrade(JsonObject root)
     {
         JsonObject defaults = defaultFile();
@@ -235,7 +223,7 @@ public final class StorageWhitelist
         }
     }
 
-    /** Accepts "id" or ["id1", "id2"]. */
+    /** Reads a string or an array of strings. */
     private static List<String> readList(JsonElement value)
     {
         List<String> result = new ArrayList<>();
@@ -283,14 +271,14 @@ public final class StorageWhitelist
         }
     }
 
-    /** Item tags whose items all get #megatools:storable_item. Written to the file on first launch. */
+    /** Default tags written on first launch. */
     private static final List<String> DEFAULT_TAGS = List.of("c:tools/wrench");
 
-    /** Tools without a suitable tag (checked against All the Mods 10). Written to the file on first launch. */
+    /** Default items without a suitable tag, written on first launch. */
     private static final Map<String, List<String>> DEFAULT_ITEMS = new LinkedHashMap<>();
     static
     {
-        DEFAULT_ITEMS.put("minecraft", List.of("minecraft:flint_and_steel")); // "minecraft" always counts as installed
+        DEFAULT_ITEMS.put("minecraft", List.of("minecraft:flint_and_steel")); // always loaded
         DEFAULT_ITEMS.put("sfm", List.of("sfm:labelgun", "sfm:network_tool"));
         DEFAULT_ITEMS.put("constructionstick", List.of(
                 "constructionstick:wooden_stick", "constructionstick:copper_stick", "constructionstick:iron_stick",
@@ -337,7 +325,7 @@ public final class StorageWhitelist
         DEFAULT_ITEMS.put("hostilenetworks", List.of("hostilenetworks:fab_directive"));
         DEFAULT_ITEMS.put("crystalix", List.of("crystalix:crystalix_wand"));
         DEFAULT_ITEMS.put("rechiseled", List.of("rechiseled:chisel"));
-        DEFAULT_ITEMS.put("chisel", List.of("chisel:chisel")); // Chisel Reborn
+        DEFAULT_ITEMS.put("chisel", List.of("chisel:chisel"));
         DEFAULT_ITEMS.put("chipped", List.of("chipped:chisel"));
     }
 }

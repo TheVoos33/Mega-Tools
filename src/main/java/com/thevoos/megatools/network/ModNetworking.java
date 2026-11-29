@@ -4,18 +4,14 @@ import com.thevoos.megatools.tool.MegaToolPoke;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-/**
- * Registers every custom packet. Client -> server packets are re-validated on the server
- * (held item, tier, slot range) before acting. The one server -> client packet only drives
- * an animation.
- */
+/** Registers the mod's packets. The server validates every client packet before acting on it. */
 public final class ModNetworking
 {
     private ModNetworking() {}
 
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event)
     {
-        // "1" = protocol version; bump it if packet formats change.
+        // Protocol version; bump when a packet format changes.
         PayloadRegistrar registrar = event.registrar("5");
 
         registrar.playToServer(OpenToolGuiPayload.TYPE, OpenToolGuiPayload.STREAM_CODEC, ServerPayloadHandler::handleOpenGui);
@@ -29,11 +25,9 @@ public final class ModNetworking
         registrar.playToServer(ShaderLightPayload.TYPE, ShaderLightPayload.STREAM_CODEC, ServerPayloadHandler::handleShaderLight);
         registrar.playToServer(ToggleAbilityPayload.TYPE, ToggleAbilityPayload.STREAM_CODEC, ServerPayloadHandler::handleToggleAbility);
 
-        // Server -> client: another player's Mega Tool poke (third-person animation).
-        // MegaToolPoke has no client-only imports, so this is safe to register on a dedicated server.
+        // MegaToolPoke has no client-only imports, so this is safe on a dedicated server.
         registrar.playToClient(MegaToolPokePayload.TYPE, MegaToolPokePayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> MegaToolPoke.triggerRemote(payload.entityId())));
-        // Server -> client: the server's tool stats, so the client can warn about a mismatch.
         registrar.playToClient(ToolStatsPayload.TYPE, ToolStatsPayload.STREAM_CODEC, ToolStatsPayload::handle);
     }
 }

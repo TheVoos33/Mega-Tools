@@ -10,10 +10,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Smithing upgrades of a Mega Tools tool (Netherite Paxel -> Mega Tool, the Allthemodium Mega Tool tiers) copy
- * everything from the old tool: stored tools, plates, torches, settings, custom rules, name. Durability is the
- * exception, like in the crafting carry-over recipes (ToolCarryOver): the upgraded tool is a fresh tool, so
- * the old tool's wear isn't moved onto a tool with a different maximum durability.
+ * Resets durability when a tool is upgraded to another tier in a smithing table. Everything else is copied,
+ * but the old tool's wear shouldn't carry over to a tool with a different maximum durability.
  */
 @Mixin(SmithingMenu.class)
 public abstract class SmithingMenuMixin

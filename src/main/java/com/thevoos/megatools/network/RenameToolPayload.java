@@ -6,7 +6,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** Client -> server: the player edited the title (tool name) in the GUI. Blank = reset to default name. */
+/** Client to server: rename the held tool; a blank name resets it. */
 public record RenameToolPayload(String name) implements CustomPacketPayload
 {
     public static final int MAX_LENGTH = 50; // same limit as the anvil

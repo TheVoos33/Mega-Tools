@@ -17,10 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Server -> client on login: the server's tool stats (config/megatools-startup.toml). Startup configs
- * aren't synced (the items are built before a server is joined), so a client with different stats
- * would show wrong durability and mine at a different speed than the server (ghost blocks). The client
- * compares and warns the player if they differ. Uses only common classes, so it is safe on servers.
+ * Server to client on login: the server's tool stats. Startup configs aren't synced, so the client
+ * compares them with its own and warns the player about a mismatch.
  */
 public record ToolStatsPayload(List<Double> stats) implements CustomPacketPayload
 {
@@ -34,7 +32,7 @@ public record ToolStatsPayload(List<Double> stats) implements CustomPacketPayloa
         return TYPE;
     }
 
-    /** This side's stats, in a fixed order. */
+    /** Returns this side's stats in {@link StartupConfig#ALL} order. */
     public static ToolStatsPayload local()
     {
         List<Double> stats = new ArrayList<>();
@@ -48,14 +46,14 @@ public record ToolStatsPayload(List<Double> stats) implements CustomPacketPayloa
         return new ToolStatsPayload(stats);
     }
 
-    /** Server: send our stats to every player who joins. */
+    /** Sends the server's stats to a joining player. */
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event)
     {
         if (event.getEntity() instanceof ServerPlayer player)
             PacketDistributor.sendToPlayer(player, local());
     }
 
-    /** Client: warn if the server's stats differ from ours. */
+    /** Warns the player if the server's stats differ from the client's. */
     public static void handle(ToolStatsPayload server, IPayloadContext context)
     {
         context.enqueueWork(() ->

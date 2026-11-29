@@ -18,14 +18,11 @@ import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.Level;
 
 /**
- * A normal shapeless recipe (same JSON as minecraft:crafting_shapeless) that carries a Mega Tools
- * tool's settings, storage, plates and name over to the result. JSON type:
- * "megatools:crafting_shapeless_carry_over".
+ * Shapeless recipe ({@code megatools:crafting_shapeless_carry_over}) that carries the tool ingredient's
+ * contents and settings over to the result. Same JSON as {@code minecraft:crafting_shapeless}.
  *
- * Repair: when the result is the same item as the Mega Tools tool in the grid, the recipe repairs it
- * instead. Each material repairs 1/8 of the tool (see ToolRepair), the tool itself comes out with
- * everything on it unchanged, and the recipe only matches a damaged tool. The default paxel repair
- * recipes (8 materials + the paxel) work this way.
+ * <p>If the result is the same item as the tool, it is a repair recipe instead (see {@link ToolRepair}):
+ * it only matches a damaged tool and returns that tool with durability restored.
  */
 public class CarryOverShapelessRecipe extends ShapelessRecipe implements PreservesToolData
 {
@@ -42,9 +39,7 @@ public class CarryOverShapelessRecipe extends ShapelessRecipe implements Preserv
     @Override
     public boolean matches(CraftingInput input, Level level)
     {
-        // Repair: the result is the same item as the tool in the grid. Only a damaged tool matches, so
-        // materials are never used up on a tool at full durability. Any number of material slots works:
-        // each material repairs part of the tool (see ToolRepair).
+        // Repair: only a damaged tool matches, so materials aren't used on a fully repaired tool.
         ItemStack repairing = ToolCarryOver.findSameTool(input.items(), carryResult.getItem());
         if (!repairing.isEmpty())
             return ToolRepair.layout(input.items(), getIngredients(), carryResult.getItem()) != null;
@@ -56,8 +51,7 @@ public class CarryOverShapelessRecipe extends ShapelessRecipe implements Preserv
     @Override
     public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries)
     {
-        // Repair: hand back the tool itself with the materials' durability added, so everything on it
-        // stays (storage, plates, torches, toggles, name, enchantments and other mods' data).
+        // Repair: returns the tool itself, so everything on it is kept.
         ToolRepair.Layout repair = ToolRepair.layout(input.items(), getIngredients(), carryResult.getItem());
         if (repair != null)
             return repair.repaired();
@@ -66,7 +60,7 @@ public class CarryOverShapelessRecipe extends ShapelessRecipe implements Preserv
         return result;
     }
 
-    /** Repair: slots whose material the tool doesn't need any more get their item back (see ToolRepair). */
+    /** For repairs, returns materials the tool no longer needs. */
     @Override
     public NonNullList<ItemStack> getRemainingItems(CraftingInput input)
     {
@@ -83,7 +77,6 @@ public class CarryOverShapelessRecipe extends ShapelessRecipe implements Preserv
         return ModRecipes.SHAPELESS_CARRY_OVER.get();
     }
 
-    // ---- JSON format: identical to minecraft:crafting_shapeless ----
     public static final MapCodec<CarryOverShapelessRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.STRING.optionalFieldOf("group", "").forGetter(ShapelessRecipe::getGroup),
             CraftingBookCategory.CODEC.fieldOf("category").orElse(CraftingBookCategory.MISC).forGetter(ShapelessRecipe::category),
@@ -104,7 +97,6 @@ public class CarryOverShapelessRecipe extends ShapelessRecipe implements Preserv
         return DataResult.success(NonNullList.of(Ingredient.EMPTY, ingredients));
     }
 
-    // ---- Network format ----
     public static final StreamCodec<RegistryFriendlyByteBuf, CarryOverShapelessRecipe> STREAM_CODEC =
             StreamCodec.of(CarryOverShapelessRecipe::toNetwork, CarryOverShapelessRecipe::fromNetwork);
 

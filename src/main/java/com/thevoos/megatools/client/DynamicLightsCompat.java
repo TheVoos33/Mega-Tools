@@ -11,24 +11,16 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 
 /**
- * Dynamic lights mods (Sodium Dynamic Lights, LambDynamicLights, RyoamicLights) light the area around
- * entities on the client, smoothly and without placing blocks. When one of them is installed, a held
- * tool with torches is lit by that mod instead of by Mega Tools' invisible light blocks:
+ * Registers players holding a lit tool as light sources with an installed dynamic lights mod (Sodium
+ * Dynamic Lights, LambDynamicLights, RyoamicLights), which then replaces the server's light blocks.
  *
- *  - here, players holding a lit tool are registered with the mod as a light source of the tool's
- *    brightness (those mods only know which ITEMS glow, and a tool only glows with torches in it and
- *    its light switched on, so the answer has to come from us);
- *  - ShaderLightClient then tells the server to stop placing light blocks for this player, the same
- *    way it does while a shader pack lights the held tool.
- *
- * All three mods share one API shape, DynamicLightHandlers.registerDynamicLightHandler(EntityType,
- * DynamicLightHandler), in their own packages. It is used by reflection with a proxy for the handler
- * interface, so none of them is needed to build or run Mega Tools. If a mod is installed but could not
- * be hooked (its API changed), the light blocks stay on: the tool must never end up without light.
+ * <p>The mods share the API {@code DynamicLightHandlers.registerDynamicLightHandler(EntityType,
+ * DynamicLightHandler)} in their own packages; it is called through reflection with a proxy handler. If a
+ * mod is installed but can't be hooked, the light blocks stay on.
  */
 public final class DynamicLightsCompat
 {
-    /** mod id, package of its DynamicLightHandlers / DynamicLightHandler */
+    /** Mod id and package of its DynamicLightHandlers. */
     private static final String[][] MODS = {
             {"sodiumdynamiclights", "dev.lambdaurora.lambdynlights.api"},
             {"lambdynlights", "dev.lambdaurora.lambdynlights.api"},
@@ -39,13 +31,13 @@ public final class DynamicLightsCompat
 
     private DynamicLightsCompat() {}
 
-    /** True if a dynamic lights mod lights the held tool, so the server shouldn't place light blocks for this player. */
+    /** Returns whether a dynamic lights mod lights the held tool. */
     public static boolean isActive()
     {
         return active;
     }
 
-    /** Called once while the client starts. */
+    /** Hooks into an installed dynamic lights mod; called once during client setup. */
     public static void init()
     {
         for (String[] mod : MODS)
@@ -72,23 +64,21 @@ public final class DynamicLightsCompat
 
         InvocationHandler logic = (proxy, method, args) -> switch (method.getName())
         {
-            // int getLuminance(T entity): the tool's light level while this player holds a lit tool
             case "getLuminance" -> args != null && args.length == 1 && args[0] instanceof Player player
                     && LightSources.isHoldingLight(player) ? ToolLightManager.LIGHT_LEVEL : 0;
-            case "isWaterSensitive" -> false; // torches inside a tool don't go out under water
+            case "isWaterSensitive" -> false; // torches in a tool don't go out under water
             case "equals" -> proxy == args[0];
             case "hashCode" -> System.identityHashCode(proxy);
             case "toString" -> "MegaToolsHeldLight";
-            // Methods a newer version of the mod adds: their own default code if they have one, else a neutral
-            // value. Throwing here would crash the game while it draws a frame.
+            // Methods a newer mod version adds: their default, else a neutral value. Throwing would crash rendering.
             default -> method.isDefault() ? InvocationHandler.invokeDefault(proxy, method, args) : neutral(method.getReturnType());
         };
         Object playerLight = Proxy.newProxyInstance(handler.getClassLoader(), new Class<?>[]{handler}, logic);
-        // Existing handlers for players are kept: the mods combine them and use the brightest.
+        // Existing player handlers are kept; the mods use the brightest.
         handlers.getMethod("registerDynamicLightHandler", EntityType.class, handler).invoke(null, EntityType.PLAYER, playerLight);
     }
 
-    /** false / 0 / null for a method the handler doesn't know. */
+    /** Returns false, 0 or null for an unknown method's return type. */
     private static Object neutral(Class<?> type)
     {
         if (type == boolean.class)
@@ -107,6 +97,6 @@ public final class DynamicLightsCompat
             return 0f;
         if (type == double.class)
             return 0d;
-        return null; // void and objects
+        return null;
     }
 }

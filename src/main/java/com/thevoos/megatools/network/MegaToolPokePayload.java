@@ -6,10 +6,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/**
- * Server -> client: the player with this entity id just broke a block or hit something with the
- * Mega Tool. Sent to players who can see them, so the poke shows up in third person.
- */
+/** Server to client: the player with this entity id poked with a Mega Tool; plays the third-person animation. */
 public record MegaToolPokePayload(int entityId) implements CustomPacketPayload
 {
     public static final CustomPacketPayload.Type<MegaToolPokePayload> TYPE = new CustomPacketPayload.Type<>(MegaTools.id("mega_tool_poke"));

@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** Lets MegaTools raise the upper limit of the attack damage attribute (see MegaTools#raiseAttackDamageLimit). */
+/** Accessor used to raise the attack damage attribute's upper limit. */
 @Mixin(RangedAttribute.class)
 public interface RangedAttributeAccessor
 {

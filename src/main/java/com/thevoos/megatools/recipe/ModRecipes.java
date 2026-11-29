@@ -11,10 +11,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/**
- * Recipe serializers for the carry-over recipe types. They reuse vanilla's CRAFTING recipe type,
- * so they work in crafting tables, the 2x2 inventory grid and the Crafter.
- */
+/** Serializers of the carry-over recipes, which use the vanilla crafting recipe type. */
 public final class ModRecipes
 {
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
@@ -28,7 +25,6 @@ public final class ModRecipes
             SERIALIZERS.register("crafting_shapeless_carry_over",
                     () -> new Serializer<>(CarryOverShapelessRecipe.CODEC, CarryOverShapelessRecipe.STREAM_CODEC));
 
-    /** Minimal RecipeSerializer: the record accessors codec() / streamCodec() implement the interface. */
     private record Serializer<T extends Recipe<?>>(MapCodec<T> codec, StreamCodec<RegistryFriendlyByteBuf, T> streamCodec)
             implements RecipeSerializer<T> {}
 

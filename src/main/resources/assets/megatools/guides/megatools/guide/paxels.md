@@ -42,8 +42,11 @@ Each one is switched on or off in the [tool menu](tool_menu.md).
 * **Place Torch**: places a torch from the torch slot. Off by default. When on, it comes before Strip,
   Path and Till.
 * **Strip**: strips logs and wood, scrapes copper.
-* **Path**: grass and dirt to paths. **Till**: grass and dirt to farmland (sneak to till first).
-* **Shear, Brush, Ignite**: need a [Support Tool](support_tool.md).
+* **Path**: grass and dirt to paths.
+* **Till**: grass and dirt to farmland (sneak to till first).
+* **Shear**: tool acts as shears ([Support Tool](support_tool.md) required).
+* **Brush**: tool acts as a brush ([Support Tool](support_tool.md) required).
+* **Ignite**: tool acts as a flint and steel ([Support Tool](support_tool.md) required).
 
 ## Break and Attack
 

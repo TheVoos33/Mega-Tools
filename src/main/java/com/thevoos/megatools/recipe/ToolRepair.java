@@ -10,16 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Repair recipes: a megatools:crafting_shapeless_carry_over recipe whose result is the same item as the tool
- * in the grid (see CarryOverShapelessRecipe). The default ones list 8 materials + the paxel.
- *
- * Each material repairs 1/8 of the tool's durability (1/n for a recipe with n materials). Like any crafting,
- * a craft takes one material from each slot that holds some: materials in two slots repair 1/4, eight
- * materials around the tool repair it fully, and a stack of 8 in one slot repairs 1/8 per craft. Slots whose
- * material the tool doesn't need any more (it is almost repaired) are handed back by getRemainingItems, so a
- * craft never uses more materials than it repairs.
- *
- * Nothing here depends on who crafts, so autocrafters and other mods' crafting tables work the same way.
+ * Repair through a carry-over recipe whose result is the tool itself. Each material restores 1/n of the
+ * durability for a recipe with n materials. A craft takes one material per occupied slot; materials the
+ * tool no longer needs are returned through the remaining items.
  */
 public final class ToolRepair
 {
@@ -28,26 +21,26 @@ public final class ToolRepair
     /**
      * A repair laid out in a crafting grid.
      *
-     * @param tool          the damaged tool (the grid's own stack: read only)
-     * @param materials     the number of materials in the recipe (8 for the default recipes)
-     * @param materialSlots grid indexes of the slots holding materials, in grid order
+     * @param tool          the damaged tool; read only
+     * @param materials     the number of materials in the recipe
+     * @param materialSlots grid indexes of the slots holding materials
      */
     public record Layout(ItemStack tool, int materials, List<Integer> materialSlots)
     {
-        /** Durability that {@code count} materials repair (rounded up, so all of them always repair it fully). */
+        /** Returns the durability {@code count} materials restore, rounded up. */
         private int repairedBy(int count)
         {
             return (int) Math.ceil((double) tool.getMaxDamage() * count / materials);
         }
 
-        /** Materials this craft uses: one per slot, but only as many as the tool still needs. */
+        /** Returns how many materials this craft uses: one per slot, at most as many as needed. */
         public int used()
         {
             int needed = (int) Math.ceil((double) tool.getDamageValue() * materials / tool.getMaxDamage());
             return Math.min(materialSlots.size(), Math.max(1, needed));
         }
 
-        /** The tool itself with the used materials' durability back; everything else on it is kept. */
+        /** Returns the repaired tool; everything else on it is kept. */
         public ItemStack repaired()
         {
             ItemStack repaired = tool.copyWithCount(1);
@@ -55,7 +48,7 @@ public final class ToolRepair
             return repaired;
         }
 
-        /** Hands back one material for every slot the craft doesn't use (vanilla takes one from each slot). */
+        /** Returns one material for every slot the craft doesn't use. */
         public void returnUnused(List<ItemStack> grid, NonNullList<ItemStack> remaining)
         {
             for (int i = used(); i < materialSlots.size(); i++)
@@ -67,8 +60,8 @@ public final class ToolRepair
     }
 
     /**
-     * The repair in this grid, or null if it isn't one: exactly one damaged {@code tool}, and 1 to n slots of
-     * materials (any stack size), each accepted by every material ingredient (the materials are interchangeable).
+     * Returns the repair in this grid, or null: exactly one damaged {@code tool} and up to n material slots
+     * that every material ingredient accepts.
      */
     public static @Nullable Layout layout(List<ItemStack> grid, List<Ingredient> ingredients, Item tool)
     {
@@ -85,7 +78,7 @@ public final class ToolRepair
             if (stack.is(tool))
             {
                 if (!target.isEmpty())
-                    return null; // two tools
+                    return null;
                 target = stack;
                 continue;
             }
@@ -99,7 +92,7 @@ public final class ToolRepair
         return new Layout(target, materials.size(), List.copyOf(slots));
     }
 
-    /** The recipe's material ingredients: all of them except the one for the tool, or null if none is for the tool. */
+    /** Returns the material ingredients (all but the tool's), or null if no ingredient is the tool. */
     private static @Nullable List<Ingredient> materials(List<Ingredient> ingredients, Item tool)
     {
         List<Ingredient> materials = new ArrayList<>(ingredients);

@@ -7,17 +7,11 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * Client -> server: default rules of the player's config/megatools-default-rules.json for the held tool.
+ * Client to server: default rules from the player's {@code megatools-default-rules.json} that the held
+ * tool hasn't received yet. The server ignores the packet if the tool already has every rule in {@code applied}.
  *
- * The file is read by the client (every player tunes their own), but rules are saved on the tool by the
- * server, so the client sends the default rules a tool hasn't received yet:
- *
- * @param applied the default rules exactly as the file has them; remembered on the tool so each is only
- *                ever copied once (a default the player removed must not come back)
- * @param add     the same rules as filters to add to the tool (a tag or mod rule gets a block to show in
- *                its filter slot); empty when only the "already received" list is passed on (Paste)
- *
- * The server ignores the whole packet if the tool already knows every rule in {@code applied}.
+ * @param applied the default rules as written in the file, recorded on the tool so each is copied only once
+ * @param add     the filters to add to the tool; empty when only {@code applied} is updated
  */
 public record ApplyDefaultRulesPayload(SwapRules applied, SwapRules add) implements CustomPacketPayload
 {

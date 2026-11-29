@@ -5,7 +5,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** Client -> server: Shift + R was pressed. Toggle between the primary and secondary enchantment plate. */
+/** Client to server: switch between the primary and secondary enchantment plate. */
 public record SwitchPlatePayload() implements CustomPacketPayload
 {
     public static final SwitchPlatePayload INSTANCE = new SwitchPlatePayload();

@@ -7,18 +7,18 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Blocks. Only the invisible tool light, which deliberately has no item. */
+/** Block registry. */
 public final class ModBlocks
 {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MegaTools.MODID);
 
     public static final DeferredBlock<ToolLightBlock> TOOL_LIGHT = BLOCKS.register("tool_light",
             () -> new ToolLightBlock(BlockBehaviour.Properties.of()
-                    .replaceable()                                   // anything can be placed into it
+                    .replaceable()
                     .noCollission()
-                    .noOcclusion()                                   // never hides neighbouring faces
+                    .noOcclusion()
                     .noLootTable()
-                    .strength(-1.0F, 3600000.8F)                     // can't be mined (it can't be targeted anyway)
+                    .strength(-1.0F, 3600000.8F)                     // unbreakable
                     .pushReaction(PushReaction.DESTROY)
                     .isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false)

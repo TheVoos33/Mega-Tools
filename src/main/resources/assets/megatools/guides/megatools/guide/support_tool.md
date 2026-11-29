@@ -14,9 +14,9 @@ item_ids:
 
 Put it in a tool's Support Tool slot to unlock:
 
-* **Shear**: shear mobs, collect leaves and vines, trim growing plants.
-* **Brush**: brush suspicious sand and gravel.
-* **Ignite**: light fires, portals, campfires, candles and TNT, also modded TNT such as Applied Energistics 2's Tiny TNT.
+* **Shear**: allows the tool to work as shears on mobs, leaves, vines or anything else shears can be used on.
+* **Brush**: allows the tool to work as a brush on suspicious blocks, armadillos or anything else a brush can be used on.
+* **Ignite**: allows the tool to work as a flint and steel to light fires, campfires or TNT.
 
 ## Crafting
 

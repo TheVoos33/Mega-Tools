@@ -18,27 +18,16 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 /**
- * Stops a tool from breaking blocks and/or attacking, for two reasons:
- *  - it is broken (1 durability left, see MultiToolItem#isBroken): no mining and no combat until it is
- *    repaired;
- *  - the player switched the Break or Attack button off in the tool GUI (ToolSettings#BREAK_OFF /
- *    ATTACK_OFF). These apply in every game mode, creative included. Attack only covers mobs and
- *    players: item frames, boats, minecarts and the like can still be hit. Break only covers blocks that
- *    take more than one hit with an empty hand: torches, crops, sugar cane, flowers... (no hardness at all)
- *    still break, so the player doesn't have to switch tools for them.
- * A Mega Tool also can't break the Allthemodium ores its tier is too weak for (ToolTier#tooWeakFor); the
- * server refuses those breaks here, the client side is in MegaToolMining.
- * Right-click abilities are not affected by the two buttons (they have their own); for a broken tool
- * they are blocked inside MultiToolItem itself. The tool's GUI (Ctrl + R), storage, plates and auto-swap
- * always keep working, so stored items can always be taken out.
- *
- * The mining speed is forced to 0 as well, in MegaToolMining#finalDigSpeed.
+ * Stops broken tools from mining and attacking, and applies the Break and Attack toggles. Break off still
+ * allows blocks an empty hand breaks instantly; Attack off only protects living entities other than armor
+ * stands. Also refuses Mega Tool breaks of ores the tier is too weak for. Right-click abilities, the menu
+ * and storage are unaffected.
  */
 public final class DisabledToolHandler
 {
     private DisabledToolHandler() {}
 
-    /** Both sides: stops the block from even starting to break. */
+    /** Stops the block from starting to break. */
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event)
     {
         Player player = event.getEntity();
@@ -51,9 +40,8 @@ public final class DisabledToolHandler
         else if (isSwitchedOff(held, ToolSettings.BREAK_OFF)
                 && !breaksInstantlyByHand(event.getLevel(), event.getPos(), event.getLevel().getBlockState(event.getPos())))
         {
-            // Survival: only the mining is skipped. The block still gets its left click, which other
-            // mods use (taking items out of drawers, AE2 parts...). Creative breaks on the click itself,
-            // so there the whole click is cancelled.
+            // Outside creative only the mining is skipped, so the block still receives the click (drawers, AE2
+            // parts). Creative breaks on the click itself, so the click is cancelled.
             if (player.getAbilities().instabuild)
                 event.setCanceled(true);
             else
@@ -62,7 +50,7 @@ public final class DisabledToolHandler
         }
     }
 
-    /** Server: final guarantee, also for breaks that don't start with a left click (other mods' area mining...). */
+    /** Refuses the break on the server, also for breaks that don't start with a left click. */
     public static void onBlockBroken(BlockEvent.BreakEvent event)
     {
         Player player = event.getPlayer();
@@ -78,16 +66,13 @@ public final class DisabledToolHandler
             event.setCanceled(true);
     }
 
-    /**
-     * Blocks an empty hand breaks in one hit: no hardness at all (torches, crops, sugar cane, flowers, short
-     * grass, redstone dust...). These still break while the Break button is off.
-     */
+    /** Returns whether an empty hand breaks the block in one hit (zero hardness). */
     public static boolean breaksInstantlyByHand(BlockGetter level, BlockPos pos, BlockState state)
     {
         return state.getDestroySpeed(level, pos) == 0.0F;
     }
 
-    /** Both sides: no hit at all on a mob or player, so no damage, knockback, sweep or durability loss. */
+    /** Cancels the hit entirely: no damage, knockback, sweep or durability loss. */
     public static void onAttackEntity(AttackEntityEvent event)
     {
         Player player = event.getEntity();
@@ -104,11 +89,7 @@ public final class DisabledToolHandler
         }
     }
 
-    /**
-     * What the Attack button protects: mobs and players. Everything else a left click "attacks" is an
-     * object that is hit to be picked up or removed (item frames, paintings, boats, minecarts, armor
-     * stands, end crystals...), and stays hittable.
-     */
+    /** Returns whether the Attack toggle protects this entity: living entities except armor stands. */
     private static boolean isAttackable(Entity target)
     {
         return target instanceof LivingEntity && !(target instanceof ArmorStand);
@@ -119,7 +100,7 @@ public final class DisabledToolHandler
         return stack.getItem() instanceof MultiToolItem && ToolData.hasFlag(stack, flag);
     }
 
-    /** Action-bar hint (client side, no spam to the server). */
+    /** Shows an action bar message on the client. */
     private static void showMessage(Player player, String key)
     {
         if (player.level().isClientSide())

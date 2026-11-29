@@ -1,0 +1,32 @@
+---
+navigation:
+  title: The Mega Tool
+  icon: megatools:mega_tool
+  parent: index.md
+  position: 20
+item_ids:
+- megatools:mega_tool
+- megatools:mega_tool_core
+---
+
+# The Mega Tool
+
+<ItemImage id="megatools:mega_tool" scale="3" />
+
+* Breaks every block in one hit and is the right tool for every block, [upgrades](allthemodium_upgrades.md) required
+  for vibranium and unobtainium ores.
+* **Delayed Break**: a short pause between blocks while you hold left click. A new click always breaks
+  at once. Switch it off in the [tool menu](tool_menu.md).
+* Never wears out and doesn't burn.
+* Attack damage 28, attack speed 3.5, 36 slots of [tool storage](tool_storage.md).
+* Has every paxel ability.
+
+## Crafting
+
+The Mega Tool is an upgrade of the [Netherite Paxel](paxels.md). Everything in the paxel moves over: stored
+tools, Enchantment Plates, torches, the Support Tool, settings and custom rules.
+
+<Row alignItems="center">
+  <RecipeFor id="megatools:mega_tool_core" />
+  <RecipeFor id="megatools:mega_tool" />
+</Row>

@@ -7,12 +7,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * The torches inside a tool's light slot: which torch (a 1-count stack) and how many (1-256).
- *
- * Stored as type + count instead of a normal ItemStack because item stacks can't be saved with more
- * than 99 items, and the slot holds up to 256.
- */
+/** The torches in a torch slot, stored as type and count because the count (up to 256) exceeds a stack's limit. */
 public record StoredTorches(ItemStack type, int count)
 {
     public static final int MAX = 256;
@@ -27,13 +22,13 @@ public record StoredTorches(ItemStack type, int count)
             ByteBufCodecs.VAR_INT, StoredTorches::count,
             StoredTorches::new);
 
-    /** The torches as one (possibly over-sized, up to 256) stack, e.g. for the GUI slot. */
+    /** Returns the torches as one stack, which may exceed the normal stack size. */
     public ItemStack asStack()
     {
         return type.copyWithCount(count);
     }
 
-    // ItemStack has identity equality; compare contents (needed for syncing and stack merging).
+    // ItemStack uses identity equality; compare contents instead.
     @Override
     public boolean equals(Object o)
     {

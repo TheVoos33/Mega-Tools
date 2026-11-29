@@ -6,45 +6,29 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * State of the Mega Tool "poke" animation (client side; no client-only imports, so common code can
- * trigger it).
+ * Client-side state of the Mega Tool poke animation, with no client-only imports so common code can trigger it.
  *
- * Two independent parts:
- *  - TILT (0 = upright, 1 = turned ~90 degrees forward). It turns toward 1 while the player holds
- *    left click on a block, or while a jab is queued/playing, and back to 0 otherwise.
- *  - JAB: one forward-and-back prod. Each real block break (or hit) marks one jab as PENDING; it
- *    starts on the exact frame the tilt reaches 1, never earlier, so it is always turn first, THEN
- *    prod, whatever direction the player looks. While left click stays held the tool stays tilted,
- *    and every following break just plays another jab.
+ * <p>The tilt turns the tool about 90 degrees forward while left click is held or a jab is queued. Each block
+ * break or hit queues a jab, which starts only once the tilt is complete. A swing that starts right after the
+ * use key was pressed is a right-click swing and plays the normal swing instead (see {@link #isUseSwing}).
  *
- * RIGHT-CLICK swings (till, strip, path, shear, ignite, place torch...): the first-person renderer ignores
- * vanilla's arm swing so held mining doesn't chop up and down, which also hid the swing of right-click
- * abilities. A swing that starts right after the use key was pressed is marked as a "use swing" and
- * the renderer plays vanilla's normal tool swing for it (see isUseSwing).
- *
- * The local player is driven by input (attack key held). Other players are driven by
- * MegaToolPokePayload, sent by the server whenever they break a block or hit something; they stay
- * tilted for REMOTE_HOLD_MS after each poke, so they keep the pose while holding left click.
+ * <p>The local player is driven by input; other players by {@code MegaToolPokePayload}, staying tilted for
+ * {@link #REMOTE_HOLD_MS} after each poke.
  */
 public final class MegaToolPoke
 {
-    /** Time to turn 90 degrees. */
+    /** Time to tilt 90 degrees, in milliseconds. */
     public static final long TILT_MS = 120;
-    /** Time for one jab out and back. */
+    /** Duration of one jab, in milliseconds. */
     public static final long THRUST_MS = 220;
-    /** With Delayed Break off, blocks can break every tick: a running jab must be this far along
-     *  before another one is queued, so it reads as a steady prod instead of jitter. */
+    /** Progress a running jab must reach before another is queued, so fast breaking reads as a steady prod. */
     private static final float RESTART_AT = 0.6F;
-    /**
-     * After a click, the local tool stays turned at least this long even if the button is already
-     * released. Long enough for the full turn + one jab, so a quick click always plays turn -> jab ->
-     * return, and rapid clicking keeps it turned (like holding) instead of bobbing up and down.
-     */
+    /** Minimum time the tool stays tilted after a click: one full tilt and jab. */
     private static final long CLICK_HOLD_MS = TILT_MS + THRUST_MS + 80;
-    /** Other players stay tilted this long after their last poke (longer than the default hold delay). */
+    /** How long other players stay tilted after their last poke. */
     private static final long REMOTE_HOLD_MS = 700;
     private static final long NEVER = Long.MIN_VALUE / 4;
-    /** Other players' states are forgotten after this long without a poke (left, out of view...). */
+    /** Other players' states are forgotten after this long without a poke. */
     private static final long REMOTE_FORGET_MS = 30_000;
     private static long lastPrune;
 
@@ -58,13 +42,13 @@ public final class MegaToolPoke
         private long lastPoke = NEVER;
         private long holdUntil = NEVER;
 
-        /** Raw 0..1 tilt (renderers apply their own easing). */
+        /** Returns the raw tilt from 0 to 1. */
         public float tilt()
         {
             return tilt;
         }
 
-        /** 0..1..0 jab offset right now (0 when no jab is playing or it is still waiting for the tilt). */
+        /** Returns the current jab offset from 0 to 1, or 0 when no jab is playing. */
         public float thrust()
         {
             float progress = thrustProgress(Util.getMillis());
@@ -86,7 +70,7 @@ public final class MegaToolPoke
             float running = thrustProgress(now);
             if (running >= 0.0F && running < RESTART_AT)
                 return; // let the current jab finish
-            jabPending = true; // starts in update() once the tool is fully turned
+            jabPending = true; // starts in update() once fully tilted
         }
 
         private void update(long now, boolean wantTilt)
@@ -98,7 +82,6 @@ public final class MegaToolPoke
             float step = dt / (float) TILT_MS;
             tilt = target > tilt ? Math.min(target, tilt + step) : Math.max(target, tilt - step);
 
-            // Turn first, THEN prod: a pending jab begins only once the turn is complete.
             if (jabPending && tilt >= 1.0F)
             {
                 jabPending = false;
@@ -117,67 +100,60 @@ public final class MegaToolPoke
 
     private MegaToolPoke() {}
 
-    // ---- Local player ----
-
-    /** A block broke (or an entity was hit) with the Mega Tool: queue one jab. */
+    /** Queues a jab for a block break or hit by the local player. */
     public static void triggerLocal()
     {
         LOCAL.trigger(Util.getMillis());
     }
 
-    /** The attack button was just pressed with the Mega Tool: stay turned for at least CLICK_HOLD_MS. */
+    /** Keeps the tool tilted for at least {@link #CLICK_HOLD_MS} after an attack button press. */
     public static void pressLocal()
     {
         LOCAL.holdUntil = Util.getMillis() + CLICK_HOLD_MS;
     }
 
-    /** Advance and return the local state. wantTilt = left click is held with the Mega Tool. */
+    /** Advances and returns the local state; {@code wantTilt} is whether left click is held. */
     public static State updateLocal(boolean wantTilt)
     {
         LOCAL.update(Util.getMillis(), wantTilt);
         return LOCAL;
     }
 
-    // ---- Local right-click swing ----
-
-    /** The use key (right click) was just processed with the Mega Tool in the main hand. */
+    /** Records that the use key was just processed with the Mega Tool. */
     public static void markUseInput()
     {
         useInputAt = Util.getMillis();
     }
 
-    /** The attack key was processed: any swing from now on belongs to mining / hitting. */
+    /** Records that the attack key was processed; later swings belong to mining or hitting. */
     public static void markAttackInput()
     {
         useSwing = false;
     }
 
-    /** The local player started a main-hand swing with the Mega Tool (MultiToolItem#onEntitySwing). */
+    /** Called when the local player starts a main-hand swing with the Mega Tool. */
     public static void onLocalSwing()
     {
         useSwing = Util.getMillis() - useInputAt <= USE_SWING_WINDOW_MS;
     }
 
-    /** True while the current local swing comes from a right-click ability. */
+    /** Returns whether the current local swing comes from a right-click ability. */
     public static boolean isUseSwing()
     {
         return useSwing;
     }
 
-    /** Current local state without advancing it (used while rendering the held item). */
+    /** Returns the local state without advancing it. */
     public static State peekLocal()
     {
         return LOCAL;
     }
 
-    // ---- Other players (third person) ----
-
-    /** Called from MegaToolPokePayload: another player broke a block or hit something. */
+    /** Queues a jab for another player. */
     public static void triggerRemote(int entityId)
     {
         long now = Util.getMillis();
-        // Players who logged out or moved out of view are never drawn again, so updateRemote can't
-        // forget them; drop states that haven't poked in a while (at most every few seconds).
+        // Players out of view are never drawn, so updateRemote can't forget them; prune idle states periodically.
         if (now - lastPrune > 5_000)
         {
             lastPrune = now;
@@ -188,7 +164,7 @@ public final class MegaToolPoke
         state.trigger(now);
     }
 
-    /** Advance and return another player's state, or null if they haven't poked recently. */
+    /** Advances and returns another player's state, or null if they haven't poked recently. */
     public static State updateRemote(int entityId)
     {
         State state = REMOTE.get(entityId);
@@ -197,17 +173,17 @@ public final class MegaToolPoke
         long now = Util.getMillis();
         state.update(now, now - state.lastPoke < REMOTE_HOLD_MS);
         if (state.tilt <= 0.0F && now - state.lastPoke > 5_000)
-            REMOTE.remove(entityId); // idle for a while: forget it
+            REMOTE.remove(entityId);
         return state;
     }
 
-    /** Another player's current state without advancing it, or null. */
+    /** Returns another player's state without advancing it, or null. */
     public static State peekRemote(int entityId)
     {
         return REMOTE.get(entityId);
     }
 
-    /** On joining a world: entity ids from the old world are meaningless. */
+    /** Clears other players' states when joining a world. */
     public static void clearRemote()
     {
         REMOTE.clear();

@@ -15,7 +15,7 @@ The README has a full example for every file.
 | File | Sets |
 |---|---|
 | megatools-startup.toml | Tool stats (restart needed, same file on client and server) |
-| megatools-common.toml | Hold delay, menu style, held light, Mega Tool animation |
+| megatools-common.toml | Hold delay, menu style, held light, Mega Tool animation, plate indicator |
 | megatools-storage-whitelist.json | Extra items allowed in tool storage |
 | megatools-tool-aliases.json | Auto-swap across mods |
 | megatools-default-rules.json | Default custom rules |
@@ -30,6 +30,7 @@ The README has a full example for every file.
 | megatools:not_mineable | block | Blocks the Mega Tool is not the right tool for |
 | megatools:needs_allthemodium_mega_tool | block | Blocks the regular Mega Tool can't break (vibranium and unobtainium ore) |
 | megatools:needs_vibranium_mega_tool | block | Blocks the Allthemodium Mega Tool can't break either (unobtainium ore) |
+| megatools:brushable | block | Extra blocks Brush works on, for modded brushable blocks that aren't built on vanilla suspicious sand (Witchery's suspicious graveyard dirt) |
 
 ## Recipe types
 

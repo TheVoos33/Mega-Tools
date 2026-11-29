@@ -16,16 +16,12 @@ import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.Level;
 
 /**
- * A normal shaped recipe (same JSON as minecraft:crafting_shaped) that carries a Mega Tools
- * tool's settings, storage, plates and name over to the result. JSON type:
- * "megatools:crafting_shaped_carry_over".
- *
- * Because it IS a ShapedRecipe, the recipe book, auto-placement and recipe viewers treat it
- * like any vanilla recipe. Only matches() and assemble() are extended.
+ * Shaped recipe ({@code megatools:crafting_shaped_carry_over}) that carries the tool ingredient's contents
+ * and settings over to the result. Same JSON as {@code minecraft:crafting_shaped}.
  */
 public class CarryOverShapedRecipe extends ShapedRecipe implements PreservesToolData
 {
-    // Kept here because ShapedRecipe's own fields aren't accessible outside its package.
+    // ShapedRecipe's own field isn't accessible.
     private final ShapedRecipePattern carryPattern;
     private final ItemStack carryResult;
 
@@ -37,14 +33,14 @@ public class CarryOverShapedRecipe extends ShapedRecipe implements PreservesTool
         this.carryResult = result;
     }
 
-    /** Vanilla shape match AND the tool's contents fit in the result (never deletes items). */
+    /** Matches only if the tool's contents fit in the result. */
     @Override
     public boolean matches(CraftingInput input, Level level)
     {
         return super.matches(input, level) && ToolCarryOver.canCarryOver(input, carryResult);
     }
 
-    /** Vanilla result, then the tool data is copied onto it. */
+    /** Copies the tool's data onto the result. */
     @Override
     public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries)
     {
@@ -59,7 +55,6 @@ public class CarryOverShapedRecipe extends ShapedRecipe implements PreservesTool
         return ModRecipes.SHAPED_CARRY_OVER.get();
     }
 
-    // ---- JSON format: identical to minecraft:crafting_shaped ----
     public static final MapCodec<CarryOverShapedRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.STRING.optionalFieldOf("group", "").forGetter(ShapedRecipe::getGroup),
             CraftingBookCategory.CODEC.fieldOf("category").orElse(CraftingBookCategory.MISC).forGetter(ShapedRecipe::category),
@@ -68,7 +63,6 @@ public class CarryOverShapedRecipe extends ShapedRecipe implements PreservesTool
             Codec.BOOL.optionalFieldOf("show_notification", true).forGetter(ShapedRecipe::showNotification)
     ).apply(instance, CarryOverShapedRecipe::new));
 
-    // ---- Network format (recipes are synced to clients) ----
     public static final StreamCodec<RegistryFriendlyByteBuf, CarryOverShapedRecipe> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, ShapedRecipe::getGroup,
             CraftingBookCategory.STREAM_CODEC, ShapedRecipe::category,

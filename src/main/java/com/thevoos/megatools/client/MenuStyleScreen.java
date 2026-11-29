@@ -15,18 +15,12 @@ import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Shown instead of the tool menu while no menu style is chosen (Config: menuStyle = ASK), which is the
- * first time a player opens the menu of any Mega Tools tool: a picture of each of the two menus, side by
- * side, with a button under it. Clicking a picture or its button saves the choice in
- * megatools-common.toml and opens the tool menu in that style. Esc closes without choosing; the
- * question comes back the next time.
- *
- * The choice can be changed at any time in the config (Mods > Mega Tools > Config, or the file), where
- * ASK brings this screen back.
+ * Lets the player choose a menu style the first time a tool menu is opened (while {@code menuStyle} is
+ * ASK). Choosing saves the style and opens the menu; Esc closes without choosing.
  */
 public class MenuStyleScreen extends Screen
 {
-    /** One of the two menus: its picture (stored at twice the size it has in the game) and its texts. */
+    /** A menu choice: its preview texture, stored at twice the in-game size, and its texts. */
     private enum Option
     {
         CLASSIC(MenuStyle.CLASSIC, "classic", 246, 252),
@@ -36,7 +30,7 @@ public class MenuStyleScreen extends Screen
         final ResourceLocation texture;
         final Component name;
         final Component description;
-        /** Size of the real menu in GUI pixels; the texture is 2x that. */
+        /** Size of the real menu in GUI pixels. */
         final int menuW, menuH;
 
         Option(MenuStyle style, String key, int menuW, int menuH)
@@ -58,7 +52,7 @@ public class MenuStyleScreen extends Screen
     private static final int GOLD = 0xFFE8B923;
     private static final Component HINT = Component.translatable("gui.megatools.menu_style.hint");
 
-    /** Where each picture is drawn (x, y, width, height), set in init(). */
+    /** Preview bounds (x, y, width, height), set in init(). */
     private final int[][] previews = new int[OPTIONS.length][4];
 
     public MenuStyleScreen()
@@ -69,8 +63,7 @@ public class MenuStyleScreen extends Screen
     @Override
     protected void init()
     {
-        // The pictures share one scale, so the two menus keep their real proportions: as large as fits
-        // (never larger than the menus really are), leaving room for the title, buttons and the hint.
+        // One shared scale keeps the proportions: as large as fits, never larger than the real menus.
         int totalW = GAP * (OPTIONS.length - 1);
         int maxH = 0;
         for (Option option : OPTIONS)
@@ -94,7 +87,7 @@ public class MenuStyleScreen extends Screen
             Option option = OPTIONS[i];
             int w = Math.round(option.menuW * scale);
             int h = Math.round(option.menuH * scale);
-            previews[i] = new int[]{x, bottom - h, w, h}; // bottoms in line, like the buttons under them
+            previews[i] = new int[]{x, bottom - h, w, h}; // align the bottoms
             int buttonW = Math.max(w, Math.min(120, font.width(option.name) + 16));
             addRenderableWidget(Button.builder(option.name, b -> choose(option.style))
                     .bounds(x + (w - buttonW) / 2, bottom + 6, buttonW, BUTTON_H)
@@ -104,7 +97,7 @@ public class MenuStyleScreen extends Screen
         }
     }
 
-    /** Saves the choice for this game and opens the tool menu the player asked for. */
+    /** Saves the choice and opens the tool menu in that style. */
     private void choose(MenuStyle style)
     {
         Config.MENU_STYLE.set(style);
@@ -140,7 +133,7 @@ public class MenuStyleScreen extends Screen
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick)
     {
-        super.render(graphics, mouseX, mouseY, partialTick); // background and buttons
+        super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, title, width / 2, TITLE_Y, 0xFFFFFF);
 
         int hovered = previewAt(mouseX, mouseY);

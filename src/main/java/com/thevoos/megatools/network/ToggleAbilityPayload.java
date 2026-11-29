@@ -6,7 +6,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** Client -> server: a toggle hotkey was pressed. {@code bit} = ToolSettings bit = menu button id (see AbilityToggles). */
+/** Client to server: flip the ability toggle with this {@code ToolSettings} bit on the held tool. */
 public record ToggleAbilityPayload(int bit) implements CustomPacketPayload
 {
     public static final CustomPacketPayload.Type<ToggleAbilityPayload> TYPE = new CustomPacketPayload.Type<>(MegaTools.id("toggle_ability"));
