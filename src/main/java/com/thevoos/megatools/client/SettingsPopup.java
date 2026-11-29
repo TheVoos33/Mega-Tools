@@ -18,8 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Settings popup of the tool menu: menu style, Mega Tool animation, Delayed Break delay, plate indicator
- * and tool look (the flat textures resource pack). Changes are only saved by Done; Esc or a click outside
+ * Settings popup of the tool menu: menu style, Mega Tool animation, Delayed Break delay, one-hit hard
+ * blocks, plate indicator and tool look (the flat textures resource pack). Changes are only saved by Done; Esc or a click outside
  * discards them. Drawn by {@code ToolScreen}, which forwards input while it is open.
  */
 final class SettingsPopup
@@ -40,6 +40,7 @@ final class SettingsPopup
     private MenuStyle menuStyle = initialMenuStyle;
     private Config.MegaToolAnimation animation = Config.MEGA_TOOL_ANIMATION.get();
     private int delayTicks = Config.MEGA_TOOL_HOLD_DELAY_TICKS.get();
+    private boolean oneHitHardBlocks = Config.MEGA_TOOL_ONE_HIT_HARD_BLOCKS.get();
     private boolean plateIndicator = Config.PLATE_INDICATOR.get();
     private boolean flatTextures = FlatTextures.isOn();
 
@@ -68,7 +69,7 @@ final class SettingsPopup
         focused = null;
 
         w = Math.min(screenW - 20, WIDTH);
-        h = TITLE_H + 5 * (BUTTON_H + ROW_GAP) + 2 + BUTTON_H + PAD;
+        h = TITLE_H + 6 * (BUTTON_H + ROW_GAP) + 2 + BUTTON_H + PAD;
         x = (screenW - w) / 2;
         y = Math.max(4, (screenH - h) / 2);
         int innerW = w - 2 * PAD;
@@ -91,6 +92,13 @@ final class SettingsPopup
         DelaySlider delay = new DelaySlider(x + PAD, cursor, innerW, BUTTON_H);
         delay.setTooltip(Tooltip.create(Component.translatable("gui.megatools.settings.delay.desc")));
         widgets.add(delay);
+        cursor += BUTTON_H + ROW_GAP;
+
+        widgets.add(CycleButton.builder(SettingsPopup::onOffName, oneHitHardBlocks)
+                .withValues(true, false)
+                .withTooltip(value -> Tooltip.create(Component.translatable("gui.megatools.settings.one_hit_hard_blocks.desc")))
+                .create(x + PAD, cursor, innerW, BUTTON_H, Component.translatable("gui.megatools.settings.one_hit_hard_blocks"),
+                        (button, value) -> oneHitHardBlocks = value));
         cursor += BUTTON_H + ROW_GAP;
 
         widgets.add(CycleButton.builder(SettingsPopup::onOffName, plateIndicator)
@@ -144,6 +152,11 @@ final class SettingsPopup
         {
             Config.MEGA_TOOL_HOLD_DELAY_TICKS.set(delayTicks);
             Config.MEGA_TOOL_HOLD_DELAY_TICKS.save();
+        }
+        if (oneHitHardBlocks != Config.MEGA_TOOL_ONE_HIT_HARD_BLOCKS.get())
+        {
+            Config.MEGA_TOOL_ONE_HIT_HARD_BLOCKS.set(oneHitHardBlocks);
+            Config.MEGA_TOOL_ONE_HIT_HARD_BLOCKS.save();
         }
         if (plateIndicator != Config.PLATE_INDICATOR.get())
         {

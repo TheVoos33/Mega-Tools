@@ -511,12 +511,14 @@ public class MultiToolItem extends Item
         if (tier.isMega())  // the Mega Tool can be given durability in megatools-startup.toml
             tooltip.accept(Component.translatable(stack.isDamageableItem() ? "tooltip.megatools.mega_breakable" : "tooltip.megatools.mega")
                     .withStyle(ChatFormatting.GOLD));
-        // With Allthemodium: which ores this tier can't break.
+        // With Allthemodium: which blocks this tier is the wrong tool for.
         if (ModItems.ALLTHEMODIUM && tier == ToolTier.MEGA)
             tooltip.accept(Component.translatable("tooltip.megatools.mega_tier.mega").withStyle(ChatFormatting.DARK_GRAY));
         else if (ModItems.ALLTHEMODIUM && tier == ToolTier.MEGA_ALLTHEMODIUM)
             tooltip.accept(Component.translatable("tooltip.megatools.mega_tier.allthemodium").withStyle(ChatFormatting.DARK_GRAY));
-        else if (tier == ToolTier.MEGA_VIBRANIUM || tier == ToolTier.MEGA_UNOBTAINIUM)
+        else if (tier == ToolTier.MEGA_VIBRANIUM)
+            tooltip.accept(Component.translatable("tooltip.megatools.mega_tier.vibranium").withStyle(ChatFormatting.DARK_GRAY));
+        else if (tier == ToolTier.MEGA_UNOBTAINIUM)
             tooltip.accept(Component.translatable("tooltip.megatools.mega_tier.all").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

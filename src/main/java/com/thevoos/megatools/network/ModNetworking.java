@@ -12,7 +12,7 @@ public final class ModNetworking
     public static void onRegisterPayloads(RegisterPayloadHandlersEvent event)
     {
         // Protocol version; bump when a packet format changes.
-        PayloadRegistrar registrar = event.registrar("5");
+        PayloadRegistrar registrar = event.registrar("6");
 
         registrar.playToServer(OpenToolGuiPayload.TYPE, OpenToolGuiPayload.STREAM_CODEC, ServerPayloadHandler::handleOpenGui);
         registrar.playToServer(SwitchPlatePayload.TYPE, SwitchPlatePayload.STREAM_CODEC, ServerPayloadHandler::handleSwitchPlate);
@@ -23,6 +23,7 @@ public final class ModNetworking
         registrar.playToServer(SetSwapRulesPayload.TYPE, SetSwapRulesPayload.STREAM_CODEC, ServerPayloadHandler::handleSetSwapRules);
         registrar.playToServer(ApplyDefaultRulesPayload.TYPE, ApplyDefaultRulesPayload.STREAM_CODEC, ServerPayloadHandler::handleApplyDefaultRules);
         registrar.playToServer(ShaderLightPayload.TYPE, ShaderLightPayload.STREAM_CODEC, ServerPayloadHandler::handleShaderLight);
+        registrar.playToServer(OneHitHardBlocksPayload.TYPE, OneHitHardBlocksPayload.STREAM_CODEC, ServerPayloadHandler::handleOneHitHardBlocks);
         registrar.playToServer(ToggleAbilityPayload.TYPE, ToggleAbilityPayload.STREAM_CODEC, ServerPayloadHandler::handleToggleAbility);
 
         // MegaToolPoke has no client-only imports, so this is safe on a dedicated server.

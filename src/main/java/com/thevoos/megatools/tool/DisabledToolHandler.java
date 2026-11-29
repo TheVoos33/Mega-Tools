@@ -20,8 +20,7 @@ import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 /**
  * Stops broken tools from mining and attacking, and applies the Break and Attack toggles. Break off still
  * allows blocks an empty hand breaks instantly; Attack off only protects living entities other than armor
- * stands. Also refuses Mega Tool breaks of ores the tier is too weak for. Right-click abilities, the menu
- * and storage are unaffected.
+ * stands. Right-click abilities, the menu and storage are unaffected.
  */
 public final class DisabledToolHandler
 {
@@ -60,9 +59,6 @@ public final class DisabledToolHandler
         if (MultiToolItem.isBroken(held))
             event.setCanceled(true);
         else if (isSwitchedOff(held, ToolSettings.BREAK_OFF) && !breaksInstantlyByHand(event.getLevel(), event.getPos(), event.getState()))
-            event.setCanceled(true);
-        else if (held.getItem() instanceof MultiToolItem tool && !player.getAbilities().instabuild
-                && tool.getTier().tooWeakFor(event.getState()))
             event.setCanceled(true);
     }
 

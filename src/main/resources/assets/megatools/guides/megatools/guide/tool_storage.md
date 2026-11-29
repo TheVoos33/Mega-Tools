@@ -18,6 +18,7 @@ Only tools with the `#megatools:storable_item` tag are allowed inside the storag
 * Look at a block from another mod: its stored tools are shown next to your hotbar.
 * Press <KeyBind id="key.megatools.swap_tool" /> to swap to that tool, and again to swap back.
 * A dropped swapped-out tool keeps your paxel or Mega Tool inside; pick it up and swap back to get it out. It despawns like any item, doesn't burn if the tool inside is fireproof, and can't be destroyed at all if that tool is a Mega Tool.
+* If a swapped-out tool breaks, your paxel or Mega Tool comes back.
 * Press <KeyBind id="key.megatools.swap_last" /> to swap to the last tool you used.
 * **Shift + scroll** picks between several matching tools.
 

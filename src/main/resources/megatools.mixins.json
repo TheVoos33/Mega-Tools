@@ -7,6 +7,7 @@
     "PlayerMixin",
     "ItemCombinerMenuAccessor",
     "ItemEntityMixin",
+    "ItemStackMixin",
     "RangedAttributeAccessor",
     "SmithingMenuMixin",
     "TagLoaderMixin"

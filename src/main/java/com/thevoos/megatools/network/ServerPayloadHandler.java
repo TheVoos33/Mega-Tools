@@ -185,4 +185,10 @@ public final class ServerPayloadHandler
                 MegaToolMining.grantServerBreak(player);
         });
     }
+
+    /** Records the player's one-hit hard blocks setting. */
+    public static void handleOneHitHardBlocks(OneHitHardBlocksPayload payload, IPayloadContext context)
+    {
+        context.enqueueWork(() -> MegaToolMining.setServerOneHitHardBlocks(context.player(), payload.oneHit()));
+    }
 }

@@ -30,6 +30,9 @@ public final class CommonEvents
         NeoForge.EVENT_BUS.addListener(EnchantmentPlateItem::onTagsUpdated);
 
         NeoForge.EVENT_BUS.addListener(ToolSwapper::onItemDestroyed);
+        NeoForge.EVENT_BUS.addListener(ToolSwapper::onServerTick);
+        NeoForge.EVENT_BUS.addListener(ToolSwapper::onLogout);
+        NeoForge.EVENT_BUS.addListener(ToolSwapper::onServerStopped);
         NeoForge.EVENT_BUS.addListener(AnvilGuard::onAnvilUpdate);
 
         NeoForge.EVENT_BUS.addListener(DisabledToolHandler::onLeftClickBlock);

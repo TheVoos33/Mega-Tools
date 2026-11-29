@@ -1,8 +1,5 @@
 package com.thevoos.megatools.command;
 
-import com.google.gson.JsonObject;
-import com.mojang.serialization.JsonOps;
-import com.thevoos.megatools.GuideCompat;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -10,35 +7,54 @@ import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.thevoos.megatools.Config;
 import com.thevoos.megatools.MegaTools;
 import net.minecraft.ChatFormatting;
+import com.thevoos.megatools.items.EnchantmentPlateItem;
 import com.thevoos.megatools.items.ModItems;
+import com.thevoos.megatools.items.ModTags;
+import com.thevoos.megatools.items.SupportToolItem;
+import com.thevoos.megatools.menu.ToolMenu;
+import com.thevoos.megatools.tool.ToolData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 
 /**
  * Server commands, operator only:
  * <ul>
- *   <li>{@code /megatools kit}: gives the player every tool and the items to use them.</li>
+ *   <li>{@code /megatools kit}: gives the player a worn Stone Paxel and every Mega Tool, each with a Support
+ *   Tool and torches, the Mega Tools with storable tools inside, and Silk Touch and Fortune Enchantment Plates.</li>
  *   <li>{@code /megatools held_light [true|false]}: shows or sets {@link Config#HELD_LIGHT} for the server.</li>
  * </ul>
  */
 public final class MegaToolsCommand
 {
+    /** Tools the kit stores first, when their mod is installed and they are storable. */
+    private static final List<String> KIT_STORED_TOOLS = List.of("sfm:labelgun", "ae2:certus_quartz_wrench", "pipez:wrench", "extendedae:wireless_tool", "create:wrench");
+    /** Uses left on the stored shears. */
+    private static final int KIT_SHEARS_USES = 2;
+    /** How many random storable items the kit stores after those. */
+    private static final int KIT_RANDOM_ITEMS = 3;
+    /** Uses left on the Stone Paxel. */
+    private static final int KIT_PAXEL_USES = 60;
+
     private MegaToolsCommand() {}
 
     public static void onRegisterCommands(RegisterCommandsEvent event)
@@ -96,55 +112,74 @@ public final class MegaToolsCommand
     private static List<ItemStack> buildKit(ServerPlayer player)
     {
         List<ItemStack> kit = new ArrayList<>();
-
-        kit.add(new ItemStack(ModItems.STONE_PAXEL.get()));
-        kit.add(new ItemStack(ModItems.IRON_PAXEL.get()));
-        kit.add(new ItemStack(ModItems.DIAMOND_PAXEL.get()));
-        kit.add(new ItemStack(ModItems.NETHERITE_PAXEL.get()));
-        for (Item megaTool : ModItems.megaTools())
-            kit.add(new ItemStack(megaTool));
-
-        kit.add(new ItemStack(ModItems.SUPPORT_TOOL.get()));
-        kit.add(new ItemStack(ModItems.SUPPORT_TOOL.get()));
-        kit.add(new ItemStack(ModItems.SUPPORT_TOOL.get()));
-        kit.add(new ItemStack(ModItems.SUPPORT_TOOL.get()));
-        kit.add(new ItemStack(ModItems.SUPPORT_TOOL.get()));
-
-        kit.add(new ItemStack(Items.TORCH, 64));
-
-        kit.add(enchantedBook(player, Enchantments.FORTUNE, 3));
-        kit.add(enchantedBook(player, Enchantments.SILK_TOUCH, 1));
-
-        kit.add(new ItemStack(ModItems.ENCHANTMENT_PLATE.get()));
-        kit.add(new ItemStack(ModItems.ENCHANTMENT_PLATE.get()));
-
-        // Built from its id so there is no compile dependency on GuideME.
-        if (GuideCompat.isLoaded())
-        {
-            JsonObject guide = new JsonObject();
-            guide.addProperty("id", GuideCompat.MOD_ID + ":guide");
-            JsonObject components = new JsonObject();
-            components.addProperty(GuideCompat.MOD_ID + ":guide_id", GuideCompat.GUIDE.toString());
-            guide.add("components", components);
-            ItemStack.CODEC.parse(player.registryAccess().createSerializationContext(JsonOps.INSTANCE), guide)
-                    .resultOrPartial(error -> MegaTools.LOGGER.warn("Couldn't create the guide book: {}", error))
-                    .ifPresent(kit::add);
-        }
-
-        kit.add(new ItemStack(Items.DIAMOND_SWORD));
-        kit.add(new ItemStack(Items.DIAMOND_PICKAXE));
-        kit.add(new ItemStack(Items.DIAMOND_AXE));
-        kit.add(new ItemStack(Items.DIAMOND_SHOVEL));
-        kit.add(new ItemStack(Items.DIAMOND_HOE));
-
+        kit.add(withUsesLeft(equipped(ModItems.STONE_PAXEL.get(), List.of()), KIT_PAXEL_USES));
+        List<ItemStack> storable = storableItems(player);
+        for (Item megaTool : ModItems.megaTools()) // includes the Allthemodium tiers when installed
+            kit.add(equipped(megaTool, storable));
+        kit.add(plate(player, Enchantments.SILK_TOUCH, "Silk Touch"));
+        kit.add(plate(player, Enchantments.FORTUNE, "Fortune"));
         return kit;
     }
 
-    private static ItemStack enchantedBook(ServerPlayer player, ResourceKey<Enchantment> key, int level)
+    /** Returns the tool with a Support Tool, a stack of torches and copies of the items in its storage. */
+    private static ItemStack equipped(Item item, List<ItemStack> storage)
+    {
+        ItemStack tool = new ItemStack(item);
+        ToolData.setSupportTool(tool, new ItemStack(ModItems.SUPPORT_TOOL.get()));
+        ToolData.setTorches(tool, new ItemStack(Items.TORCH, 64));
+        if (!storage.isEmpty())
+            ToolData.setStorage(tool, storage.stream().map(ItemStack::copy).toList());
+        return tool;
+    }
+
+    /**
+     * Returns the items each Mega Tool stores: the {@link #KIT_STORED_TOOLS} that are installed, shears with
+     * {@link #KIT_SHEARS_USES} uses left and {@link #KIT_RANDOM_ITEMS} random other items, all storable.
+     */
+    private static List<ItemStack> storableItems(ServerPlayer player)
+    {
+        List<ItemStack> items = new ArrayList<>();
+        for (String id : KIT_STORED_TOOLS)
+            BuiltInRegistries.ITEM.getOptional(Identifier.parse(id))
+                    .map(ItemStack::new)
+                    .filter(ToolMenu.StorageSlot::canStore)
+                    .ifPresent(items::add);
+        ItemStack shears = withUsesLeft(new ItemStack(Items.SHEARS), KIT_SHEARS_USES);
+        if (ToolMenu.StorageSlot.canStore(shears))
+            items.add(shears);
+
+        List<ItemStack> others = new ArrayList<>();
+        for (Holder<Item> holder : BuiltInRegistries.ITEM.getTagOrEmpty(ModTags.STORABLE_ITEM))
+        {
+            ItemStack stack = new ItemStack(holder);
+            if (!(stack.getItem() instanceof SupportToolItem) && ToolMenu.StorageSlot.canStore(stack)
+                    && items.stream().noneMatch(item -> item.is(stack.getItem())))
+                others.add(stack);
+        }
+        Collections.shuffle(others, new Random(player.getRandom().nextLong()));
+        items.addAll(others.subList(0, Math.min(KIT_RANDOM_ITEMS, others.size())));
+        return items;
+    }
+
+    /** Damages the stack so it has {@code uses} uses left; unbreakable stacks are unchanged. */
+    private static ItemStack withUsesLeft(ItemStack stack, int uses)
+    {
+        if (stack.isDamageableItem())
+            stack.setDamageValue(Math.max(0, stack.getMaxDamage() - uses));
+        return stack;
+    }
+
+    /** Returns a renamed Enchantment Plate holding the enchantment at its maximum level. */
+    private static ItemStack plate(ServerPlayer player, ResourceKey<Enchantment> key, String name)
     {
         Holder<Enchantment> enchantment = player.registryAccess()
                 .lookupOrThrow(Registries.ENCHANTMENT)
                 .getOrThrow(key);
-        return EnchantmentHelper.createBook(new EnchantmentInstance(enchantment, level));
+        ItemEnchantments.Mutable enchantments = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        enchantments.set(enchantment, enchantment.value().getMaxLevel());
+        ItemStack plate = new ItemStack(ModItems.ENCHANTMENT_PLATE.get());
+        EnchantmentPlateItem.setStored(plate, enchantments.toImmutable());
+        plate.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        return plate;
     }
 }

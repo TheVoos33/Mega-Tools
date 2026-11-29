@@ -25,7 +25,7 @@ message above the hotbar shows the new state.
 ## Settings
 
 Click the gear in the title bar of any tool menu to open your settings: the tool menu (Classic or Compact),
-the Mega Tool animation, the Delayed Break delay, the plate on the tool's slot and the tool look (3D models or flat textures). Changes are saved
+the Mega Tool animation, the Delayed Break delay, one-hit hard blocks, the plate on the tool's slot and the tool look (3D models or flat textures). Changes are saved
 when you click Done; Esc or a click outside the settings cancels them. Changing the tool look reloads the resources once. The same settings except the tool look, plus the held tool light and the tool stats, are under
 Mods > Mega Tools > Config.
 
@@ -39,18 +39,32 @@ change your own config/megatools-common.toml right away. Type a command without 
 | `/megatools animation true` or `false` | Mega Tool poke animation (`false`: the normal tool swing) |
 | `/megatools delayed_break <1-200>` | Ticks between blocks while holding left click with Delayed Break on (20 ticks = 1 second) |
 | `/megatools menu classic` or `compact` | Which tool menu opens |
+| `/megatools one_hit_hard_blocks true` or `false` | Mega Tools break hard blocks no tool is right for in one hit |
 | `/megatools plate_indicator true` or `false` | Loaded Enchantment Plate shown on the tool's slot |
 
 Operators (or players with cheats enabled) can switch the held tool light for every player with
-`/megatools held_light true` or `false`.
+`/megatools held_light true` or `false`, and get a set of filled tools for testing with `/megatools kit`.
 
 ## 3D models or flat textures
 
 By default, the tools and heads use 3D models. To use flat 2D textures instead, set **Tool look** to
 *Flat textures* in the settings (gear button in the tool menu), or enable **Mega Tools Flat Textures** under
-Options > Resource Packs. Both switch the same pack. The pictures in this guide then show the flat textures.
+Options > Resource Packs. Both switch the same pack. Every tool picture in this guide shows the look you
+have selected:
 
-![The 3D models (left) and the flat 2D textures (right)](models_3d_2d.png)
+<Row>
+  <ItemImage id="megatools:stone_paxel" scale="2" />
+  <ItemImage id="megatools:iron_paxel" scale="2" />
+  <ItemImage id="megatools:diamond_paxel" scale="2" />
+  <ItemImage id="megatools:netherite_paxel" scale="2" />
+  <ItemImage id="megatools:mega_tool" scale="2" />
+</Row>
+
+<Row>
+  <ItemImage id="megatools:iron_head" scale="2" />
+  <ItemImage id="megatools:diamond_head" scale="2" />
+  <ItemImage id="megatools:netherite_head" scale="2" />
+</Row>
 
 ## Mega Tool animation
 

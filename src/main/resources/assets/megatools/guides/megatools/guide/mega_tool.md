@@ -14,10 +14,12 @@ item_ids:
 <ItemImage id="megatools:mega_tool" scale="3" />
 
 * Breaks every block in one hit and is the right tool for every block, so everything drops.
+* Hard blocks no tool is right for, such as reinforced deepslate and trial spawners, also break in one hit.
+  Switch off **One-hit hard blocks** in the [settings](controls_and_settings.md) to mine them like an empty hand.
 * **Delayed Break**: a short pause between blocks while you hold left click. A new click always breaks
   at once. Switch it off in the [tool menu](tool_menu.md).
 * Never wears out. When dropped it can't burn, blow up or be destroyed by cactus, but still despawns like any item.
-* Attack damage 28, attack speed 3.5, 36 slots of [tool storage](tool_storage.md).
+* Attack damage 28 and attack speed 3.5 (defaults), 36 slots of [tool storage](tool_storage.md).
 * Has every paxel ability.
 
 ## Crafting

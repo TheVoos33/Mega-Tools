@@ -14,7 +14,7 @@ import java.util.function.Consumer;
 /**
  * Features of each tool tier. Attack damage, attack speed, durability and mining speed come from
  * {@code StartupConfig} when the item is registered. The Allthemodium Mega Tool tiers exist only when
- * Allthemodium is installed and differ in attack damage and which ores they can break.
+ * Allthemodium is installed and differ in attack damage and which blocks they are the right tool for.
  */
 public enum ToolTier
 {
@@ -107,8 +107,8 @@ public enum ToolTier
     }
 
     /**
-     * Returns whether this Mega Tool tier is too weak to break the block (Allthemodium ores in the
-     * {@code needs_*_mega_tool} tags). Always false for paxels.
+     * Returns whether this Mega Tool tier is too weak for the block (the {@code needs_*_mega_tool} tags, which
+     * follow Allthemodium's tool tier tags). Always false for paxels.
      */
     public boolean tooWeakFor(BlockState state)
     {
@@ -116,6 +116,7 @@ public enum ToolTier
         {
             case MEGA -> state.is(ModTags.NEEDS_ALLTHEMODIUM_MEGA_TOOL);
             case MEGA_ALLTHEMODIUM -> state.is(ModTags.NEEDS_VIBRANIUM_MEGA_TOOL);
+            case MEGA_VIBRANIUM -> state.is(ModTags.NEEDS_UNOBTAINIUM_MEGA_TOOL);
             default -> false;
         };
     }
