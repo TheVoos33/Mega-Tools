@@ -17,13 +17,17 @@ public final class ModTags
     public static final TagKey<Block> NOT_MINEABLE =
             TagKey.create(Registries.BLOCK, MegaTools.id("not_mineable"));
 
-    /** Blocks the regular Mega Tool can't break (vibranium and unobtainium ore with Allthemodium). */
+    /** Blocks the regular Mega Tool is the wrong tool for: those needing an Allthemodium tool or better. */
     public static final TagKey<Block> NEEDS_ALLTHEMODIUM_MEGA_TOOL =
             TagKey.create(Registries.BLOCK, MegaTools.id("needs_allthemodium_mega_tool"));
 
-    /** Blocks the Allthemodium Mega Tool can't break either (unobtainium ore with Allthemodium). */
+    /** Blocks the Allthemodium Mega Tool is the wrong tool for: those needing a Vibranium tool or better. */
     public static final TagKey<Block> NEEDS_VIBRANIUM_MEGA_TOOL =
             TagKey.create(Registries.BLOCK, MegaTools.id("needs_vibranium_mega_tool"));
+
+    /** Blocks the Vibranium Mega Tool is the wrong tool for: those needing an Unobtainium tool. */
+    public static final TagKey<Block> NEEDS_UNOBTAINIUM_MEGA_TOOL =
+            TagKey.create(Registries.BLOCK, MegaTools.id("needs_unobtainium_mega_tool"));
 
     /**
      * Extra blocks the Brush ability works on. Blocks extending {@code BrushableBlock} or with a

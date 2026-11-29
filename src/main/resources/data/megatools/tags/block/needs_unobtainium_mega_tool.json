@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#c:needs_unobtainium_tool",
+      "required": false
+    }
+  ]
+}

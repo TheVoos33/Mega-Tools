@@ -46,7 +46,7 @@ public final class ClientEvents
         MegaToolMining.setClientInTick(true);
     }
 
-    /** Updates auto-swap pre-selection and handles the mod's keys. */
+    /** Updates auto-swap pre-selection, sends changed settings to the server and handles the mod's keys. */
     public static void onClientTick(ClientTickEvent.Post event)
     {
         MegaToolMining.setClientInTick(false); // HUD rendering after this isn't mining
@@ -61,6 +61,7 @@ public final class ClientEvents
         }
 
         AutoSwapClient.update(mc);
+        MegaToolMining.syncClientSetting();
 
         // Drain all click counters so presses don't queue up.
         boolean openGui = false, switchPlate = false, swapTool = false, swapLast = false;

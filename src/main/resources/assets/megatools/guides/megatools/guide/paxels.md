@@ -33,7 +33,7 @@ item_ids:
 | Durability | 655 | 1616 | 8171 | 10155 |
 | Tool storage | none | 9 slots | 18 slots | 27 slots |
 
-The Netherite Paxel doesn't burn, like netherite tools.
+These are the default stats; a modpack can change them. The Netherite Paxel doesn't burn, like netherite tools.
 
 ## Right-click abilities
 

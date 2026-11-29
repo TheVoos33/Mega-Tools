@@ -6,11 +6,12 @@ import com.thevoos.megatools.items.ModTags;
 import com.thevoos.megatools.items.MultiToolItem;
 import com.thevoos.megatools.network.MegaToolBreakPayload;
 import com.thevoos.megatools.network.MegaToolPokePayload;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
+import com.thevoos.megatools.network.OneHitHardBlocksPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
@@ -22,16 +23,21 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
 /**
  * Mega Tool mining. Breakable blocks break in one hit, ignoring mining penalties and other mods' speed
  * changes. With Delayed Break on, holding the attack button waits {@code megaToolHoldDelayTicks} between
- * breaks, while each new click breaks immediately. Blocks in {@code #megatools:not_mineable} are mined
- * like with an empty hand, and with Allthemodium a tier can't break ores it is too weak for.
+ * breaks, while each new click breaks immediately. Blocks in {@code #megatools:not_mineable} are mined like
+ * with an empty hand, and so are hard blocks that no tool is right for while the player's
+ * {@code megaToolOneHitHardBlocks} setting is off; the client sends that setting with
+ * {@link OneHitHardBlocksPayload}. With Allthemodium, blocks the tier is too weak for are mined at the
+ * normal tool speed without dropping, like with a lower-tier tool.
  *
  * <p>The client decides when a block breaks and sends {@link MegaToolBreakPayload} just before vanilla's
  * dig packet; the server grants exactly that break. The speed is set through {@code PlayerMixin} on the
@@ -42,6 +48,8 @@ public final class MegaToolMining
 {
     private static final float INSTANT_SPEED = 1.0E7F;
     private static final long NEVER = Long.MIN_VALUE / 4;
+    /** Hardness from which a block that no tool is right for counts as hard (trial spawner 50). */
+    private static final float HARD_BLOCK_HARDNESS = 5.0F;
     /** How many server ticks a break granted by {@link MegaToolBreakPayload} stays valid. */
     private static final int SERVER_PERMIT_TICKS = 5;
 
@@ -55,9 +63,13 @@ public final class MegaToolMining
      * during rendering, so only in-tick calls may consume a click or start the delay.
      */
     private static boolean clientInTick;
+    /** The one-hit hard blocks setting last sent to the server; null until sent on this connection. */
+    private static @Nullable Boolean clientSentOneHitHardBlocks;
 
     // Server state: game tick until which a break granted by the client is valid, per player.
     private static final Map<UUID, Long> SERVER_PERMIT_UNTIL = new HashMap<>();
+    /** Players who switched one-hit hard blocks off. */
+    private static final Set<UUID> SERVER_NO_ONE_HIT_HARD_BLOCKS = new HashSet<>();
 
     private MegaToolMining() {}
 
@@ -91,10 +103,12 @@ public final class MegaToolMining
 
         if (player.getAbilities().instabuild)
             return speed;
-        if (multiTool.getTier().tooWeakFor(state))
-            return 0.0F; // Allthemodium ore this tier is too weak for
         if (state.is(ModTags.NOT_MINEABLE))
             return speed; // not the correct tool: mines like an empty hand
+        if (multiTool.getTier().tooWeakFor(state))
+            return speed; // tier too weak: normal tool speed, like a lower-tier tool
+        if (!oneHitsHardBlocks(player) && isHardWithoutRightTool(player.level(), pos, state))
+            return speed; // the player's setting: mines like an empty hand
 
         boolean client = player.level().isClientSide();
         // Progress is speed / hardness, so speed 0 on a zero-hardness block gives NaN, which on the client keeps
@@ -141,6 +155,21 @@ public final class MegaToolMining
         return permitted;
     }
 
+    /** Returns whether the player's Mega Tools break hard blocks that no tool is right for in one hit. */
+    private static boolean oneHitsHardBlocks(Player player)
+    {
+        return player.level().isClientSide()
+                ? Config.MEGA_TOOL_ONE_HIT_HARD_BLOCKS.get()
+                : !SERVER_NO_ONE_HIT_HARD_BLOCKS.contains(player.getUUID());
+    }
+
+    /** Returns whether no tool mines the block faster than a hand and it takes long to break by hand. */
+    private static boolean isHardWithoutRightTool(BlockGetter level, @Nullable BlockPos pos, BlockState state)
+    {
+        return !state.is(ModTags.MINEABLE_WITH_PAXEL) && !state.is(Blocks.COBWEB)
+                && state.getDestroySpeed(level, pos != null ? pos : BlockPos.ZERO) >= HARD_BLOCK_HARDNESS;
+    }
+
     private static boolean isZeroHardness(Player player, BlockState state, Optional<BlockPos> pos)
     {
         return pos.isPresent() && state.getDestroySpeed(player.level(), pos.get()) == 0.0F;
@@ -153,11 +182,35 @@ public final class MegaToolMining
                 && (clientAttackDown.getAsBoolean() || player.level().getGameTime() <= clientFreshUntil);
     }
 
-    /** Resets the client timers when joining a world, since they use that world's game time. */
+    /**
+     * Resets the client state when joining a world: the timers use that world's game time, and the new
+     * server needs the one-hit hard blocks setting.
+     */
     public static void resetClient()
     {
         clientLastBreak = NEVER;
         clientFreshUntil = NEVER;
+        clientSentOneHitHardBlocks = null;
+    }
+
+    /** Sends the one-hit hard blocks setting to the server when it changed; called every client tick in a world. */
+    public static void syncClientSetting()
+    {
+        boolean oneHit = Config.MEGA_TOOL_ONE_HIT_HARD_BLOCKS.get();
+        if (clientSentOneHitHardBlocks == null || clientSentOneHitHardBlocks != oneHit)
+        {
+            clientSentOneHitHardBlocks = oneHit;
+            PacketDistributor.sendToServer(new OneHitHardBlocksPayload(oneHit));
+        }
+    }
+
+    /** Records the one-hit hard blocks setting sent by the player's client. */
+    public static void setServerOneHitHardBlocks(Player player, boolean oneHit)
+    {
+        if (oneHit)
+            SERVER_NO_ONE_HIT_HARD_BLOCKS.remove(player.getUUID());
+        else
+            SERVER_NO_ONE_HIT_HARD_BLOCKS.add(player.getUUID());
     }
 
     /** Records a fresh attack button press with a Mega Tool. */
@@ -187,19 +240,11 @@ public final class MegaToolMining
         if (!event.getLevel().isClientSide() || player.getAbilities().instabuild
                 || MultiToolItem.isBroken(held) || ToolData.hasFlag(held, ToolSettings.BREAK_OFF))
             return; // handled by DisabledToolHandler
-        if (((MultiToolItem) held.getItem()).getTier().tooWeakFor(state))
-        {
-            // No mining, but the block still receives the click.
-            event.setUseItem(TriState.FALSE);
-            player.displayClientMessage(Component.translatable(state.is(ModTags.NEEDS_VIBRANIUM_MEGA_TOOL)
-                    ? "message.megatools.needs_vibranium_mega_tool" : "message.megatools.needs_allthemodium_mega_tool")
-                    .withStyle(ChatFormatting.YELLOW), true);
-            return;
-        }
         PlayerInteractEvent.LeftClickBlock.Action action = event.getAction();
         if (action != PlayerInteractEvent.LeftClickBlock.Action.START && action != PlayerInteractEvent.LeftClickBlock.Action.CLIENT_HOLD)
             return;
         if (event.getUseItem().isFalse() || state.is(ModTags.NOT_MINEABLE)
+                || ((MultiToolItem) held.getItem()).getTier().tooWeakFor(state)
                 || !isZeroHardness(player, state, Optional.of(event.getPos())))
             return;
 
@@ -235,11 +280,13 @@ public final class MegaToolMining
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event)
     {
         SERVER_PERMIT_UNTIL.remove(event.getEntity().getUUID());
+        SERVER_NO_ONE_HIT_HARD_BLOCKS.remove(event.getEntity().getUUID());
     }
 
-    /** Clears permits, since game time starts over in the next world. */
+    /** Clears permits, since game time starts over in the next world, and the players' settings. */
     public static void onServerStopped(ServerStoppedEvent event)
     {
         SERVER_PERMIT_UNTIL.clear();
+        SERVER_NO_ONE_HIT_HARD_BLOCKS.clear();
     }
 }
