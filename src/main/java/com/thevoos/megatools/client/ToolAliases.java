@@ -27,27 +27,21 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Tool aliases: lets a stored tool be pre-selected for blocks from OTHER mods.
+ * Loads {@code config/megatools-tool-aliases.json}, which lets stored tools be pre-selected for blocks of
+ * other mods:
  *
- * File: config/megatools-tool-aliases.json (created with an explanation on first launch).
- *
+ * <pre>
  * {
- *   "items": {                                         // one specific tool -> extra mod ids
- *     "modern_industrialization:wrench": ["mekanism", "create"]
- *   },
- *   "mods": {                                          // every tool from a mod -> extra mod ids
- *     "integrateddynamics": ["integratedterminals", "integratedtunnels"]
- *   },
- *   "groups": {                                        // mod families: every tool of any member
- *     "create": ["create", "createaddition", ...]      // works on blocks of every other member
- *   },
- *   "attachments": ["logisticsnetworks:logistics_node"] // entity types that sit ON a block (see BlockAttachments)
+ *   "items":  { "modern_industrialization:wrench": ["mekanism", "create"] },
+ *   "mods":   { "integrateddynamics": ["integratedterminals", "integratedtunnels"] },
+ *   "groups": { "create": ["create", "createaddition"] },
+ *   "attachments": ["logisticsnetworks:logistics_node"]
  * }
+ * </pre>
  *
- * A value may be a single string or a list. "minecraft" has no effect: vanilla blocks never
- * pre-select a tool (see AutoSwapClient). Auto-swap pre-selection runs on the client, so
- * this file is read by the client (put it in the modpack's config folder).
- * It is re-read every time you join a world or server, so edits apply without restarting.
+ * {@code items} maps one tool and {@code mods} all of a mod's tools to extra mod ids. In a group, every
+ * member's tools work on every member's blocks. {@code attachments} lists entity types that sit on blocks.
+ * Values may be a string or a list. Read on the client and re-read on every join.
  */
 public final class ToolAliases
 {
@@ -61,7 +55,7 @@ public final class ToolAliases
 
     private ToolAliases() {}
 
-    /** True if the tool with this registry id should be offered for blocks from {@code blockMod}. */
+    /** Returns whether the tool should be a candidate for blocks of {@code blockMod}. */
     public static boolean matches(Identifier toolId, String blockMod)
     {
         if (!loaded)
@@ -73,10 +67,7 @@ public final class ToolAliases
         return forMod != null && forMod.contains(blockMod);
     }
 
-    /**
-     * Entity types that other mods attach to a block (e.g. Logistics Network's node): while one sits on
-     * the targeted block, the tools of the entity's mod are pre-selected too (see BlockAttachments).
-     */
+    /** Returns the entity types other mods attach to blocks. */
     public static Set<EntityType<?>> attachmentEntities()
     {
         if (!loaded)
@@ -84,7 +75,7 @@ public final class ToolAliases
         return attachmentEntities;
     }
 
-    /** (Re)reads the file. Creates it with an explanation if it doesn't exist. Never throws. */
+    /** Reads the file, creating it with an explanation if missing. Never throws. */
     public static void reload()
     {
         loaded = true;
@@ -98,7 +89,7 @@ public final class ToolAliases
             try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8))
             {
                 JsonReader json = new JsonReader(reader);
-                json.setLenient(true); // tolerate // comments and trailing commas typed by hand
+                json.setLenient(true); // allows hand-written comments and trailing commas
                 root = JsonParser.parseReader(json).getAsJsonObject();
             }
 
@@ -123,7 +114,6 @@ public final class ToolAliases
                         .addAll(readModList(entry.getValue()));
             }
 
-            // A group is a shortcut for "every member's tools also work on every other member's blocks".
             int groups = 0;
             if (root.has("groups") && root.get("groups").isJsonObject())
             {
@@ -136,7 +126,7 @@ public final class ToolAliases
                 }
             }
 
-            // Files written before this key existed don't have it: use the defaults then.
+            // older files lack this key: use the defaults
             Set<String> attachmentIds = root.has("attachments")
                     ? readModList(root.get("attachments")) : new HashSet<>(DEFAULT_ATTACHMENTS);
             Set<EntityType<?>> attachments = new HashSet<>();
@@ -145,7 +135,7 @@ public final class ToolAliases
                 Identifier id = Identifier.tryParse(entry);
                 if (id == null)
                     MegaTools.LOGGER.warn("[{}] ignoring invalid entity id '{}'", FILE_NAME, entry);
-                else // not registered = that mod isn't installed
+                else // not registered: the mod isn't installed
                     BuiltInRegistries.ENTITY_TYPE.getOptional(id).ifPresent(attachments::add);
             }
 
@@ -157,7 +147,7 @@ public final class ToolAliases
         }
         catch (Exception e)
         {
-            // A typo in the file must never crash the game: keep running without aliases.
+            // An invalid file must not crash the game.
             itemAliases = Map.of();
             modAliases = Map.of();
             attachmentEntities = Set.of();
@@ -165,7 +155,7 @@ public final class ToolAliases
         }
     }
 
-    /** Accepts "modid" or ["modid1", "modid2"]. */
+    /** Reads a string or an array of strings. */
     private static Set<String> readModList(JsonElement value)
     {
         Set<String> result = new HashSet<>();
@@ -219,14 +209,10 @@ public final class ToolAliases
         }
     }
 
-    /** Entities that are attached to a block and are worked on with their own mod's tools. */
+    /** Default attachment entity types. */
     private static final List<String> DEFAULT_ATTACHMENTS = List.of("logisticsnetworks:logistics_node");
 
-    /**
-     * Mod families whose tools are used on each other's blocks (addons and their base mod).
-     * Written to the file on first launch. Based on All the Mods 10 plus common addons from other packs
-     * and Morph-o-Tool's alias list.
-     */
+    /** Default mod families (addons and their base mod), written on first launch. */
     private static final Map<String, List<String>> DEFAULT_GROUPS = new LinkedHashMap<>();
     static
     {

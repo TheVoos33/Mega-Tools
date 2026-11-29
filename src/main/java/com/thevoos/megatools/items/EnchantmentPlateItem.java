@@ -29,51 +29,30 @@ import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Enchantment Plate - an upgrade item that carries enchantments to a tool. Works like a book:
+ * Enchantment Plate: holds enchantments for a tool, like an enchanted book. It is enchanted at an enchanting
+ * table or with books in an anvil (see {@code PlateHelper}), and only accepts enchantments that a sword,
+ * pickaxe, axe, shovel, hoe, shears, brush or flint and steel supports.
  *
- *  - Enchanting table (and enchanting mods): the plate is in the vanilla "enchantable" item tags
- *    for swords, axes, pickaxes, shovels, hoes and shears (data/minecraft/tags/item/enchantable/),
- *    so it is offered exactly the enchantments those tools can get.
- *  - Anvil: plate (left) + any enchanted book (right) adds the book's enchantments (PlateHelper).
- *  - Rename it in the anvil (e.g. "Silk Touch Plate"); Shift+R then shows "Silk Touch Plate loaded".
- *
- * Like an enchanted book, the enchantments are STORED on the plate (they don't act while you hold it).
- * The enchanting table (and table mods using NeoForge's applyEnchantments hook) writes them straight
- * into the stored enchantments. Anything that writes normal enchantments instead (/enchant, other
- * mods) is moved over by inventoryTick; getStoredEnchantments counts both, so nothing is missed.
- *
- * ACCEPTED ENCHANTMENTS: only those that can go on one of the tools a paxel / Mega Tool replaces:
- * sword, shovel, axe, pickaxe, hoe, shears, brush or flint and steel (see allows). Armor, bow, trident,
- * fishing rod... enchantments are refused everywhere: enchanting table, anvil, /enchant, other mods.
- *
- * The normal ENCHANTMENTS component must stay present (empty): vanilla's ItemStack#isEnchantable
- * refuses items without it. It is therefore reset to empty, never removed.
+ * <p>Enchantments are kept in the stored enchantments component. The normal enchantments component stays
+ * present but empty, because vanilla only considers items with it enchantable.
  */
 public class EnchantmentPlateItem extends Item
 {
-    /** Enchanting table "enchantability" (book 1, iron tools 14, gold 22). */
+    /** Enchanting table enchantability. */
     private static final int ENCHANTMENT_VALUE = 14;
 
     public EnchantmentPlateItem(Item.Properties properties)
     {
-        // Enchantable while empty, like a book (setStored takes this away once the plate holds enchantments).
+        // Enchantable while empty, like a book; setStored removes this while the plate holds enchantments.
         super(properties.stacksTo(1).rarity(Rarity.UNCOMMON).enchantable(ENCHANTMENT_VALUE));
     }
 
-    /** The tools whose enchantments a plate may hold (created on first use, after items are registered). */
+    /** Reference tools used to decide which enchantments a plate accepts; created lazily. */
     private static volatile List<ItemStack> referenceTools;
-    /**
-     * allows() answers per enchantment. They only change when tags reload (an enchantment's supported
-     * items are usually a tag), so the cache is cleared on TagsUpdatedEvent. Concurrent: the client and the
-     * integrated server both use it. Without it, every plate re-ran up to 8 tag checks per enchantment
-     * every frame (glint) and every tick (inventoryTick).
-     */
+    /** Cache for {@link #allows}, cleared when tags reload. Shared by the client and integrated server. */
     private static final Map<Holder<Enchantment>, Boolean> ALLOWED = new ConcurrentHashMap<>();
 
-    /**
-     * True if this enchantment can go on a sword, shovel, axe, pickaxe, hoe, shears, brush or flint and
-     * steel. Uses each enchantment's own "supported items", so modded enchantments for those tools work too.
-     */
+    /** Returns whether the enchantment supports any of the tools a paxel replaces. */
     public static boolean allows(Holder<Enchantment> enchantment)
     {
         Boolean cached = ALLOWED.get(enchantment);
@@ -98,13 +77,13 @@ public class EnchantmentPlateItem extends Item
         return false;
     }
 
-    /** Game bus (both sides): tags (and with them the supported items) changed, forget the cached answers. */
+    /** Clears the {@link #allows} cache when tags are reloaded. */
     public static void onTagsUpdated(TagsUpdatedEvent event)
     {
         ALLOWED.clear();
     }
 
-    /** True if a plate accepts every one of these enchantments. */
+    /** Returns whether a plate accepts every enchantment in the set. */
     private static boolean allAllowed(ItemEnchantments enchantments)
     {
         for (Holder<Enchantment> enchantment : enchantments.keySet())
@@ -113,7 +92,7 @@ public class EnchantmentPlateItem extends Item
         return true;
     }
 
-    /** These enchantments without the ones a plate doesn't accept (the same object if nothing is removed). */
+    /** Returns the enchantments a plate accepts; the same instance if nothing is removed. */
     public static ItemEnchantments onlyAllowed(ItemEnchantments enchantments)
     {
         if (allAllowed(enchantments))
@@ -126,35 +105,27 @@ public class EnchantmentPlateItem extends Item
     }
 
     /**
-     * All enchantments the plate carries: stored ones plus any not yet moved over from /enchant or other
-     * mods, without ones a plate doesn't accept (so a plate made before that rule can't load them on a tool).
+     * Returns the plate's enchantments: the stored ones plus any not yet moved from the normal component,
+     * limited to the ones a plate accepts.
      */
     public static ItemEnchantments getStoredEnchantments(ItemStack plate)
     {
         ItemEnchantments stored = plate.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
         ItemEnchantments direct = plate.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         if (direct.isEmpty())
-            return onlyAllowed(stored); // the usual case: no new maps (called every frame for the glint)
+            return onlyAllowed(stored);
         ItemEnchantments.Mutable merged = new ItemEnchantments.Mutable(stored);
         direct.entrySet().forEach(e -> merged.upgrade(e.getKey(), e.getIntValue()));
         return onlyAllowed(merged.toImmutable());
     }
 
-    /** Which enchantments the plate accepts (enchanting table, anvil, /enchant and mods all ask this). */
     @Override
     public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment)
     {
         return allows(enchantment);
     }
 
-    // ---- enchanting table ----
-
-    /*
-     * Like a book, an unenchanted plate can go in the enchanting table: the "enchantable" component (value
-     * ENCHANTMENT_VALUE) is on the item by default and removed by setStored while the plate holds enchantments.
-     */
-
-    /** Enchanting table (vanilla and mods using this NeoForge hook): store the enchantments like a book does. */
+    /** Stores enchanting table enchantments as stored enchantments, like a book. */
     @Override
     public ItemStack applyEnchantments(ItemStack stack, List<EnchantmentInstance> enchantments)
     {
@@ -167,28 +138,27 @@ public class EnchantmentPlateItem extends Item
     }
 
     /**
-     * Server, while in an inventory: move normal enchantments (from /enchant or other mods) into the stored
-     * ones and drop any a plate doesn't accept (plates made before that rule). Also repairs plates saved by
-     * an older version, which removed the ENCHANTMENTS component and so could no longer be enchanted.
+     * Moves normal enchantments (from {@code /enchant} or other mods) into the stored ones and drops any a
+     * plate doesn't accept.
      */
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot)
     {
         ItemEnchantments direct = stack.get(DataComponents.ENCHANTMENTS);
         ItemEnchantments stored = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
-        if (direct == null || !direct.isEmpty() || !allAllowed(stored) // runs every tick: no allocation unless needed
-                || stack.has(DataComponents.ENCHANTABLE) != stored.isEmpty()) // plates from before the enchantable rule
+        if (direct == null || !direct.isEmpty() || !allAllowed(stored) // avoids allocating every tick
+                || stack.has(DataComponents.ENCHANTABLE) != stored.isEmpty()) // plates from before the enchantable component
             setStored(stack, getStoredEnchantments(stack));
     }
 
-    /** Puts these enchantments in the stored component and resets the normal one to its empty default. */
+    /** Sets the stored enchantments and resets the normal component to its empty default. */
     public static void setStored(ItemStack plate, ItemEnchantments enchantments)
     {
-        plate.set(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY); // equal to the default: no patch left
+        plate.set(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         if (enchantments.isEmpty())
         {
             plate.remove(DataComponents.STORED_ENCHANTMENTS);
-            plate.set(DataComponents.ENCHANTABLE, new Enchantable(ENCHANTMENT_VALUE)); // the default again
+            plate.set(DataComponents.ENCHANTABLE, new Enchantable(ENCHANTMENT_VALUE));
         }
         else
         {
@@ -197,9 +167,6 @@ public class EnchantmentPlateItem extends Item
         }
     }
 
-    // ---- looks ----
-
-    /** Glint only once the plate actually holds enchantments. */
     @Override
     public boolean isFoil(ItemStack stack)
     {
@@ -207,7 +174,7 @@ public class EnchantmentPlateItem extends Item
     }
 
     @Override
-    @SuppressWarnings("deprecation") // the vanilla way for items to add tooltip lines
+    @SuppressWarnings("deprecation")
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag)
     {

@@ -117,7 +117,7 @@ Recipes marked *shapeless* can be placed in any arrangement.
 
 - **Instant mining.** Breaks every block in one hit, and counts as the right tool for every block, so everything drops. Unbreakable blocks such as bedrock stay unbreakable. Blocks in the `megatools:not_mineable` tag are the exception: there the Mega Tool works like an empty hand. Flying, swimming and other mods' mining speed changes make no difference.
 - **Delayed Break.** While you **hold** left click, the Mega Tool pauses briefly between blocks so you don't dig further than you meant to. Every new click still breaks a block immediately. Switch it off in the [tool menu](#the-tool-menu) to break as fast as you can aim. The pause length can be changed in the [settings](#settings).
-- **Never wears out**, and it doesn't burn in fire or lava.
+- **Never wears out.** When dropped it can't burn, blow up or be destroyed by cactus, but still despawns like any item.
 - **Attack damage 28**, attack speed 3.5 and **36 slots** of [tool storage](#tool-storage-and-auto-swap).
 - Has every [paxel ability](#right-click-abilities).
 
@@ -178,7 +178,7 @@ The first time you open a tool menu you are shown both styles and pick one:
 
 In the Compact menu the first row is Break, Attack, Delayed Break (Mega Tool only), Strip, Path and Till; the second row is Place Torch, Shear, Brush and Ignite. The four slots on the right are the two Enchantment Plates (top), the torch slot with its light button (bottom left) and the Support Tool slot (bottom right).
 
-Your choice is saved for your game. Change it at any time under **Mods > Mega Tools > Config > Tool menu style**, or with `menuStyle` in `config/megatools-common.toml` (`CLASSIC`, `ICONS`, or `ASK` to be asked again).
+Your choice is saved for your game. Change it at any time with the gear button in the tool menu's title bar, under **Mods > Mega Tools > Config > Tool menu style**, or with `menuStyle` in `config/megatools-common.toml` (`CLASSIC`, `ICONS`, or `ASK` to be asked again).
 
 ---
 
@@ -189,7 +189,7 @@ Your choice is saved for your game. Change it at any time under **Mods > Mega To
 Craft a Support Tool from a flint and steel, a brush and shears, and put it in a tool's **Support Tool slot**. The tool then gains three abilities, each with its own button in the menu:
 
 - **Shear:** shear sheep, mooshrooms and snow golems; collect leaves and vines; trim cave vines, kelp and weeping or twisting vines so they stop growing. Leaves and wool also mine at shears speed.
-- **Brush:** hold right click on suspicious sand or gravel.
+- **Brush:** hold right click on anything a brush works on: suspicious sand and gravel, also when a mod renames them (such as Lootr's *Sand* and *Gravel* in ocean ruins) or adds its own brushable blocks, and brush scutes off armadillos.
 - **Ignite:** light fires and nether portals, campfires, candles and TNT, including modded TNT such as Applied Energistics 2's Tiny TNT (every block that fire sets off).
 
 Taking the Support Tool out removes the abilities again. It works in every paxel and in the Mega Tool.
@@ -216,7 +216,7 @@ The tools themselves can't be enchanted. You enchant **plates** instead, and the
 
 Plates only accept enchantments for swords, pickaxes, axes, shovels, hoes, shears, brushes and flint and steel. Enchantments that don't go together, such as Silk Touch and Fortune, can't be put on the same plate.
 
-**Two plates per tool.** Every tool holds a primary and a secondary plate. Press **Alt + R** to switch between them, for example from a Silk Touch plate to a Fortune plate. The message above the hotbar shows which plate was loaded. Rename a plate in an anvil to see that name in the message.
+**Two plates per tool.** Every tool holds a primary and a secondary plate. Press **Alt + R** to switch between them, for example from a Silk Touch plate to a Fortune plate. The message above the hotbar shows which plate was loaded. You can also hover a plate in the tool menu and press **R** to load it; the menu stays open. Rename a plate in an anvil to see that name in the message.
 
 > [!TIP]
 > If something removes an enchantment from your tool, such as a disenchanting machine from another mod, the loaded plate loses it too.
@@ -389,6 +389,7 @@ Each resource repairs **1/8** of the paxel's durability. Like any crafting, a cr
 | Swap to the last tool you swapped to | **Shift + R** |
 | Choose between pre-selected tools | **Shift + mouse wheel** |
 | Swap to a stored tool from the menu | Hover it, then **R** |
+| Load an Enchantment Plate from the menu | Hover it, then **R** |
 | Switch one ability on or off (Strip, Path, Till, Shear, Brush, Ignite, Delayed Break, Place Torch, Light, Break, Attack) | *Not bound* |
 
 All keys can be changed under *Options → Controls → Key Binds → Mega Tools*. Tooltips always show your current keys.
@@ -397,13 +398,21 @@ All keys can be changed under *Options → Controls → Key Binds → Mega Tools
 
 ### Settings
 
-Open *Mods → Mega Tools → Config* in game.
+Click the **gear** in the title bar of any tool menu to open your settings. Your changes are saved when you click **Done**, also on a server; **Esc** or a click outside the settings closes them without changing anything. Changing **Tool look** reloads the resources once.
 
 | Setting | What it changes |
 |---|---|
-| **Mega Tool hold delay** | Pause between blocks while holding left click with Delayed Break on. Default 10 ticks (half a second). |
+| **Tool menu** | Classic or Compact, see [Classic or Compact](#classic-or-compact). |
+| **Mega Tool animation** | Poke or Vanilla, see [Mega Tool animation](#mega-tool-animation). |
+| **Delayed Break** | Pause between blocks while holding left click with Delayed Break on. Default 10 ticks (half a second). |
+| **Plate on slot** | Show the loaded Enchantment Plate at the bottom right of the tool's slot. On by default. |
+| **Tool look** | 3D models or flat textures, see [3D models or flat textures](#3d-models-or-flat-textures). |
+
+The same settings are under *Mods → Mega Tools → Config*, together with two more:
+
+| Setting | What it changes |
+|---|---|
 | **Held tool light** | Whether a held tool with torches lights the area around you. On a server, the server's setting decides. On by default. |
-| **Tool menu style** | Classic or Compact, see [Classic or Compact](#classic-or-compact). Each player's own choice. |
 | **Tool Stats** | Attack damage, attack speed, durability and mining speed of each tool. A restart is needed after changing these. |
 
 **Tool Stats need permission.** They can only be changed from inside a world you host (singleplayer or open to LAN) with cheats enabled, or as its operator. On a server, the server's own tool stats are always used: server operators change them in the server's `config/megatools-startup.toml` and restart it. If your game's tool stats differ from the server's, you get a chat message when you join, because durability and mining would otherwise look wrong.
@@ -415,17 +424,18 @@ Open *Mods → Mega Tools → Config* in game.
 | `/megatools animation true` or `false` | Mega Tool poke animation (`false`: the normal tool swing) |
 | `/megatools delayed_break <1-200>` | Ticks between blocks while holding left click with Delayed Break on (20 ticks = 1 second) |
 | `/megatools menu classic` or `compact` | Which tool menu opens |
+| `/megatools plate_indicator true` or `false` | Loaded Enchantment Plate shown on the tool's slot |
 
 **Operators** can use `/megatools kit` to get every tool, Support Tools, Enchantment Plates, torches and enchanted books for testing, and `/megatools held_light true` or `false` to switch the held tool light on or off for every player on the server (saved in the server's `config/megatools-common.toml`, no restart needed). Both need operator rights, or cheats enabled in singleplayer or on a LAN world.
 
 
 ### 3D models or flat textures
 
-By default, the paxels, the Mega Tools and the heads use **3D models**. To use flat 16×16 textures in the vanilla style instead, enable the built-in resource pack **Mega Tools Flat Textures** under *Options → Resource Packs*. The pictures in the in-game guide then show the flat textures.
+By default, the paxels, the Mega Tools and the heads use **3D models**. To use flat 16×16 textures in the vanilla style instead, set **Tool look** to *Flat textures* in the [settings](#settings), or enable the built-in resource pack **Mega Tools Flat Textures** under *Options → Resource Packs*. Both switch the same pack, so each always shows what the other set. The resources reload once, like for any resource pack. The pictures in the in-game guide then show the flat textures.
 
 ### Mega Tool animation
 
-**Mega Tool animation** under *Mods → Mega Tools → Config* (`megaToolAnimation` in `config/megatools-common.toml`) switches every Mega Tool between its **Poke** animation (the tool turns forward and pokes the block, the default) and the **Vanilla** tool swing. It works with the 3D models and with the flat textures alike.
+**Mega Tool animation** in the [settings](#settings) (`megaToolAnimation` in `config/megatools-common.toml`) switches every Mega Tool between its **Poke** animation (the tool turns forward and pokes the block, the default) and the **Vanilla** tool swing. It works with the 3D models and with the flat textures alike.
 
 <p align="center">
   <img src="https://i.imgur.com/en7NVAc.png" width="100%" alt="The 3D models (left) and the flat 2D textures (right)">
@@ -448,6 +458,7 @@ All files are in the `config` folder and are created with their defaults on firs
 | `megatools-common.toml` | Tool menu style (`menuStyle`: `ASK`, `CLASSIC` or `ICONS`), each player's own choice | client | the next time a menu opens |
 | `megatools-common.toml` | Held tool light on or off (`heldLight`) | server | at once |
 | `megatools-common.toml` | Mega Tool animation (`megaToolAnimation`: `POKE` or `VANILLA`), each player's own choice | client | at once |
+| `megatools-common.toml` | Loaded plate on the tool's slot (`plateIndicator`), each player's own choice | client | at once |
 | `megatools-storage-whitelist.json` | [Items that get the `megatools:storable_item` tag](#which-items-can-be-stored) | server, synced with the tags | on `/reload` |
 | `megatools-tool-aliases.json` | [Auto-swap across mods](#auto-swap-for-tools-from-other-mods) | client | on joining a world |
 | `megatools-default-rules.json` | [Default custom rules](#default-rules) | client | on joining a world |
@@ -612,6 +623,7 @@ To take an item out of a tag again, list it under `"remove"`. This also works fo
 | `megatools:not_mineable` | block | Blocks the Mega Tool is not the right tool for. It mines them like an empty hand: hand speed and only the drops a hand gets. Empty by default. Replaces `megatools:mega_tool_unbreakable` (removed in v1.2); blocks a datapack still puts in that tag are added to this one. |
 | `megatools:needs_allthemodium_mega_tool` | block | Blocks the regular Mega Tool can't break at all. By default Allthemodium's vibranium and unobtainium ores (empty without Allthemodium). Includes `megatools:needs_vibranium_mega_tool`. |
 | `megatools:needs_vibranium_mega_tool` | block | Blocks the Allthemodium Mega Tool can't break either. By default Allthemodium's unobtainium ores. The Vibranium and Unobtainium Mega Tools break every block. |
+| `megatools:brushable` | block | Extra blocks Brush works on. Blocks built on vanilla suspicious sand (every block that extends `BrushableBlock` or has a `BrushableBlockEntity`) work without it. Add a modded block here if a vanilla brush brushes it but the tool doesn't. By default Witchery's suspicious graveyard dirt. |
 
 Two vanilla tag groups matter as well. Which tier a block needs still follows `minecraft:incorrect_for_stone_tool`, `…_iron_tool` and `…_diamond_tool` (the Mega Tool drops everything). The Enchantment Plate is in the `minecraft:enchantable/…` item tags for swords and mining tools, which is why the enchanting table offers it those enchantments. The paxels and the Mega Tool are deliberately **not** in `minecraft:pickaxes`, `minecraft:swords` and so on, because their enchantments must only come from plates.
 

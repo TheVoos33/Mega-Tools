@@ -12,14 +12,12 @@ import net.neoforged.neoforge.client.settings.KeyModifier;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Four key bindings on the same physical key, separated by NeoForge key modifiers.
- * All four are rebindable under Options > Controls > Key Binds > "Mega Tools".
- *
- * Plus one key binding per ability toggle (TOGGLES), unbound by default: players bind the ones they want.
+ * Key bindings: four on the same key distinguished by modifiers, plus one unbound binding per ability
+ * toggle.
  */
 public final class ModKeyMappings
 {
-    /** Shown as "Mega Tools" (lang key key.category.megatools.megatools). */
+    /** Key binding category, shown as "Mega Tools". */
     public static final KeyMapping.Category CATEGORY = new KeyMapping.Category(MegaTools.id("megatools"));
 
     /** Ctrl + R: open the tool GUI. */
@@ -30,18 +28,15 @@ public final class ModKeyMappings
     public static final KeyMapping SWITCH_PLATE = new KeyMapping(KeyNames.SWITCH_PLATE,
             KeyConflictContext.IN_GAME, KeyModifier.ALT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
 
-    /** R: swap to the pre-selected stored tool / swap back. */
+    /** R: swap to the pre-selected stored tool, or back. */
     public static final KeyMapping SWAP_TOOL = new KeyMapping(KeyNames.SWAP_TOOL,
             KeyConflictContext.IN_GAME, KeyModifier.NONE, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
 
-    /** Shift + R: swap to the last stored tool swapped to, whatever block is targeted. */
+    /** Shift + R: swap to the last stored tool swapped to. */
     public static final KeyMapping SWAP_LAST = new KeyMapping(KeyNames.SWAP_LAST,
             KeyConflictContext.IN_GAME, KeyModifier.SHIFT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
 
-    /**
-     * One per ability toggle (index = ToolSettings bit = menu button id, see AbilityToggles), all unbound.
-     * Pressing one while holding a Mega Tools tool switches that toggle on or off.
-     */
+    /** Ability toggle bindings, indexed by {@code ToolSettings} bit; unbound by default. */
     public static final KeyMapping[] TOGGLES = createToggles();
 
     private ModKeyMappings() {}
@@ -66,10 +61,7 @@ public final class ModKeyMappings
             event.register(toggle);
     }
 
-    /**
-     * True if the binding's modifier is actually held right now. Guards against a plain "R"
-     * press being counted for the Ctrl/Shift/Alt variants (and vice versa).
-     */
+    /** Returns whether the binding's modifier is held, so plain R isn't counted for the modifier variants. */
     public static boolean modifierMatches(KeyMapping mapping)
     {
         KeyModifier modifier = mapping.getKeyModifier();
@@ -79,8 +71,8 @@ public final class ModKeyMappings
     }
 
     /**
-     * For the toggle keys: a binding with a modifier (e.g. Ctrl + V) needs that modifier held; one without
-     * a modifier works whatever else is held, so it also works while sneaking or sprinting.
+     * Returns whether a toggle binding's modifier is held. A binding without a modifier matches whatever is
+     * held, so it works while sneaking or sprinting.
      */
     public static boolean toggleModifierMatches(KeyMapping mapping)
     {

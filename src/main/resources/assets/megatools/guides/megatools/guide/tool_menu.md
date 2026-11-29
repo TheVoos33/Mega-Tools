@@ -19,10 +19,10 @@ the same part in both menus.
 2. **Ability buttons**: green = on, red = off.
 3. **Support Tool slot**: unlocks Shear, Brush and Ignite.
 4. **Torch slot** (up to 256). The button below it switches the light on or off.
-5. **Enchantment Plates**: primary and secondary. Gold frame = loaded plate.
+5. **Enchantment Plates**: primary and secondary. Gold frame = loaded plate; hover one and press <KeyBind id="key.megatools.swap_tool" /> to load it.
 6. **Tool storage**: hover a tool and press <KeyBind id="key.megatools.swap_tool" /> to swap to it.
 7. **Custom Rule**: choose which blocks pre-select which stored tool.
 
 ## Classic or Compact
 
-The first time you open a menu you pick a style. Change it later under Mods > Mega Tools > Config > Tool menu style.
+The first time you open a menu you pick a style. Change it later with the gear button in the title bar ([settings](controls_and_settings.md#settings)).

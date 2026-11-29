@@ -13,16 +13,12 @@ import java.util.List;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/**
- * Item registry. Registry names are unchanged from your original file, so your existing
- * models (models/item/<name>.json) and lang entries keep working.
- */
+/** Item registry. */
 public class ModItems
 {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MegaTools.MODID);
 
-    // ---- Tools (all share MultiToolItem; ToolTier decides stats and features) ----
-    // registerItem / registerSimpleItem set the item's id on its properties (required since 1.21.2).
+    // registerItem and registerSimpleItem set the item id on its properties, required since 1.21.2.
     public static final DeferredItem<MultiToolItem> STONE_PAXEL = ITEMS.registerItem("stone_paxel",
             properties -> new MultiToolItem(ToolTier.STONE, properties));
     public static final DeferredItem<MultiToolItem> IRON_PAXEL = ITEMS.registerItem("iron_paxel",
@@ -34,27 +30,22 @@ public class ModItems
     public static final DeferredItem<MultiToolItem> MEGA_TOOL = ITEMS.registerItem("mega_tool",
             properties -> new MultiToolItem(ToolTier.MEGA, properties));
 
-    // ---- Mega Tool upgrades: only registered when the Allthemodium mod is installed, otherwise these
-    //      items don't exist at all (null here). Made in a smithing table, see data/megatools/recipe/. ----
+    // Allthemodium Mega Tool tiers, registered only when Allthemodium is installed (null otherwise).
     public static final boolean ALLTHEMODIUM = ModList.get().isLoaded("allthemodium");
     @Nullable public static final DeferredItem<MultiToolItem> MEGA_TOOL_ALLTHEMODIUM = registerIfAllthemodium("mega_tool_allthemodium", ToolTier.MEGA_ALLTHEMODIUM);
     @Nullable public static final DeferredItem<MultiToolItem> MEGA_TOOL_VIBRANIUM = registerIfAllthemodium("mega_tool_vibranium", ToolTier.MEGA_VIBRANIUM);
     @Nullable public static final DeferredItem<MultiToolItem> MEGA_TOOL_UNOBTAINIUM = registerIfAllthemodium("mega_tool_unobtainium", ToolTier.MEGA_UNOBTAINIUM);
 
-    // ---- Crafting ingredients ----
     public static final DeferredItem<Item> IRON_HEAD = ITEMS.registerSimpleItem("iron_head");
     public static final DeferredItem<Item> DIAMOND_HEAD = ITEMS.registerSimpleItem("diamond_head");
     public static final DeferredItem<Item> NETHERITE_HEAD = ITEMS.registerSimpleItem("netherite_head",
             properties -> properties.fireResistant());
-    /** Nether star, dragon head, sculk shrieker and dragon's breath; upgrades the Netherite Paxel to the Mega Tool in a smithing table. */
     public static final DeferredItem<Item> MEGA_TOOL_CORE = ITEMS.registerSimpleItem("mega_tool_core",
             properties -> properties.fireResistant().rarity(Rarity.EPIC));
 
-    // ---- Upgrade item ----
     public static final DeferredItem<EnchantmentPlateItem> ENCHANTMENT_PLATE = ITEMS.registerItem("enchantment_plate",
             EnchantmentPlateItem::new);
 
-    /** Shears + brush + flint and steel; adds those abilities to a tool when placed in its Support Tool slot. */
     public static final DeferredItem<SupportToolItem> SUPPORT_TOOL = ITEMS.registerItem("support_tool",
             SupportToolItem::new);
 
@@ -64,7 +55,7 @@ public class ModItems
         return ALLTHEMODIUM ? ITEMS.registerItem(name, properties -> new MultiToolItem(tier, properties)) : null;
     }
 
-    /** Every Mega Tool item that exists in this game: the Mega Tool, plus its upgrades with Allthemodium. */
+    /** Returns every registered Mega Tool tier. */
     public static List<Item> megaTools()
     {
         List<Item> items = new ArrayList<>();

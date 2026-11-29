@@ -46,38 +46,17 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * The Swap Rules GUI: opened with the "Custom Rule" button of the tool GUI (ToolScreen), "<" goes back.
+ * Swap Rules screen, opened from the tool menu. The top lists the stored tools; a tool that has rules but
+ * isn't stored is shown faded. Below are the 2 x 9 filter slots of the selected tool's whitelist or
+ * blacklist.
  *
- *  - Stored tools: one cell per kind of tool in the tool's storage. Click one to select it (gold
- *    outline). The small number is how many filters it has. A tool that has filters but isn't in
- *    storage right now is shown faded, so its filters can still be seen and removed.
- *  - Filter slots (2 x 9) of the selected tool. A filter is a block; while the player looks at that
- *    block with this tool in hand, the selected stored tool is pre-selected (AutoSwapClient).
- *      set    : click a slot while carrying an item from the inventory, Shift-click an item in the
- *               inventory, or drag an item from JEI / EMI onto a slot (compat package). Nothing is
- *               used up: the slot only remembers the item.
- *      click  : next mode: "only this block" -> "every block with one of its tags" (purple frame +
- *               "#") -> "every block from its mod" (blue frame + "@"). The signs are the ones JEI and
- *               EMI use for tag and mod search, so colour is not the only cue.
- *      scroll : on a tag filter, pick another of the block's tags (the tooltip lists them).
- *      right-click : remove.
- *  - Whitelist / Blacklist (button above the top right corner of the filter slots): which of the
- *    selected tool's two filter lists the slots show and edit. Whitelist filters pre-select the tool;
- *    blacklist filters keep it from being pre-selected for their blocks (red slots), unless a more exact
- *    whitelist filter matches too (see AutoSwapClient). Both lists have 18 slots and the same three modes.
- *    Default rules (config/megatools-default-rules.json, see DefaultSwapRules) are copied onto the tool
- *    and show up here as ordinary filters: they can be changed and removed like any other.
- *  - Save the file (right of the Inventory label): writes all of this tool's rules to
- *    config/megatools-saved-rules.json, in the format of megatools-default-rules.json (see
- *    DefaultSwapRules#save). Renamed to that name it replaces the default rules, also in another modpack.
- *  - Copy / Paste (title bar): Copy remembers ALL of this tool's rules, Paste replaces the rules of
- *    the tool whose GUI is open with them (and passes on which default rules the copied tool already
- *    received, so a default removed there doesn't come back here). That is how rules get from one tool to the next: the
- *    copy is kept until the game is closed.
+ * <p>A filter is set by clicking a slot with an item, Shift-clicking an inventory item or dragging from
+ * JEI or EMI; nothing is used up. Clicking a filter cycles its mode (block, tag "#", mod "@"), scrolling picks
+ * another tag and right-clicking removes it. Copy and Paste move all rules between tools, and Save the file
+ * writes them to {@code megatools-saved-rules.json}.
  *
- * The rules live on the tool stack (SwapRules component). Every change is sent to the server as the
- * complete new rule list (SetSwapRulesPayload); the screen shows its own copy at once and takes over
- * whatever the server syncs back.
+ * <p>Every change is sent to the server as the complete rule list; the screen shows its own copy until
+ * the server syncs back.
  */
 public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
 {
@@ -86,18 +65,18 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
     private static final int GOLD = 0xFFE8B923;
     private static final int MOD_BLUE = 0xFF2F7BE0;
     private static final int TAG_PURPLE = 0xFFA24BD6;
-    /** Tags listed in a tag filter's tooltip at once (a window around the chosen one). */
+    /** Number of tags listed at once in a tag filter's tooltip. */
     private static final int TAG_LINES = 9;
     private static final int HOVER = 0x80FFFFFF;
     private static final int DROP_TARGET = 0x8822BB33;
-    /** Behind every filter slot while the blacklist is shown. */
+    /** Tint behind the filter slots while the blacklist is shown. */
     private static final int BLACKLIST_TINT = 0x50FF2020;
     private static final int STATUS_TICKS = 40;
 
-    /** Copied rules. Static: it has to outlive this screen to reach another tool's GUI. */
+    /** Copied rules; static so they outlive the screen. */
     private static Clipboard clipboard;
 
-    /** @param appliedDefaults the default rules the copied tool had already received */
+    /** @param appliedDefaults the default rules the copied tool had received */
     private record Clipboard(SwapRules rules, SwapRules appliedDefaults) {}
 
     /** One cell of the stored-tool selector. */
@@ -107,17 +86,17 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
     private final Map<Identifier, ItemStack> icons = new HashMap<>();
     private final Map<Identifier, List<Identifier>> blockTags = new HashMap<>();
     private Identifier selectedTool;
-    /** Which list of the selected tool the filter slots show: false = whitelist, true = blacklist. */
+    /** Whether the filter slots show the blacklist instead of the whitelist. */
     private boolean blacklist;
-    /** What the screen shows: the synced rules plus any change the server hasn't confirmed yet. */
+    /** The synced rules plus changes the server hasn't confirmed yet. */
     private SwapRules rules = SwapRules.EMPTY;
     private SwapRules lastSynced;
-    // ---- Per-frame lookups, rebuilt only when the rules or the selection change ----
+    // Lookups used while drawing, rebuilt when the rules or the selection change.
     private SwapRules cachedRules;
     private Identifier cachedTool;
     private boolean cachedBlacklist;
     private List<SwapRules.Rule> selectedRules = List.of();
-    /** Filters per stored tool in the shown list (the small number in its cell). */
+    /** Filters per stored tool in the shown list. */
     private final Map<Identifier, Integer> filterCounts = new HashMap<>();
     private Button pasteButton;
     private Button listButton;
@@ -129,17 +108,13 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
         super(menu, playerInventory, title, SwapRulesMenu.WIDTH, menu.height());
     }
 
-    // =====================================================================================
-    //  Widgets
-    // =====================================================================================
-
     @Override
     protected void init()
     {
-        super.init(); // computes leftPos / topPos
+        super.init(); // computes leftPos and topPos
 
         addRenderableWidget(Button.builder(Component.literal("<"),
-                        b -> ClientPacketDistributor.sendToServer(OpenToolGuiPayload.INSTANCE)) // the server reopens the tool GUI
+                        b -> ClientPacketDistributor.sendToServer(OpenToolGuiPayload.INSTANCE)) // the server reopens the tool menu
                 .bounds(leftPos + 7, topPos + 4, 12, 12)
                 .tooltip(Tooltip.create(Component.translatable("gui.megatools.swap_rules.back")))
                 .build());
@@ -158,7 +133,6 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
                 .tooltip(Tooltip.create(Component.translatable("gui.megatools.swap_rules.copy.desc")))
                 .build());
 
-        // Whitelist / Blacklist: right end of the filter label row, as wide as the longer of the two words
         int listW = Math.max(font.width(Component.translatable("gui.megatools.swap_rules.whitelist")),
                 font.width(Component.translatable("gui.megatools.swap_rules.blacklist"))) + 8;
         int gridRight = leftPos + SwapRulesMenu.LEFT - 1 + SwapRulesMenu.COLUMNS * 18;
@@ -166,7 +140,6 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
                 .bounds(gridRight - listW, topPos + menu.filterLabelY() - 2, listW, 12)
                 .build());
 
-        // Save the file: right end of the Inventory label row
         Component save = Component.translatable("gui.megatools.swap_rules.save");
         int saveW = font.width(save) + 8;
         addRenderableWidget(Button.builder(save, b -> saveFile())
@@ -180,10 +153,7 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
         refresh();
     }
 
-    /**
-     * Writes all of this tool's rules to config/megatools-saved-rules.json and says so in chat, with a link
-     * that opens the file.
-     */
+    /** Writes this tool's rules to {@code megatools-saved-rules.json} and posts a chat link to the file. */
     private void saveFile()
     {
         try
@@ -242,16 +212,12 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
         showStatus("gui.megatools.swap_rules.pasted");
     }
 
-    /** Shown in the title bar for two seconds, in place of the title. */
+    /** Shows a status message in place of the title for two seconds. */
     private void showStatus(String key)
     {
         status = Component.translatable(key);
         statusTicks = STATUS_TICKS;
     }
-
-    // =====================================================================================
-    //  Data
-    // =====================================================================================
 
     @Override
     protected void containerTick()
@@ -262,7 +228,7 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
         refresh();
     }
 
-    /** Takes over newly synced rules and rebuilds the stored-tool cells (cheap: no item copies). */
+    /** Adopts newly synced rules and rebuilds the stored-tool cells. */
     private void refresh()
     {
         ItemStack tool = menu.getTool();
@@ -273,7 +239,7 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
             rules = synced;
         }
 
-        // Stored tools first (storage order, each kind once), then tools that only have rules.
+        // Stored tools first, each kind once, then tools that only have rules.
         entries.clear();
         Set<Identifier> seen = new HashSet<>();
         ItemContainerContents storage = tool.getOrDefault(ModDataComponents.TOOL_STORAGE.get(), ItemContainerContents.EMPTY);
@@ -318,17 +284,17 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
 
-    /** Icon for an item id; a barrier if the item doesn't exist (its mod was removed). */
+    /** Returns the icon for an item id, or a barrier if the item doesn't exist. */
     private ItemStack icon(Identifier id)
     {
         return icons.computeIfAbsent(id, key ->
         {
-            Item item = BuiltInRegistries.ITEM.getValue(key); // minecraft:air if unknown
+            Item item = BuiltInRegistries.ITEM.getValue(key); // air if unknown
             return new ItemStack(item == Items.AIR ? Items.BARRIER : item);
         });
     }
 
-    /** Block tags of the block this item places, sorted by name; empty if it places none. */
+    /** Returns the tags of the block this item places, sorted by name; empty if it places none. */
     private List<Identifier> blockTags(Identifier itemId)
     {
         return blockTags.computeIfAbsent(itemId, key ->
@@ -341,9 +307,8 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
     }
 
     /**
-     * Drawing asks for the selected tool's filters and for every cell's filter count each frame. Both mean
-     * walking the whole rule list, so they are kept until something changes (SwapRules objects are
-     * immutable and replaced on every change, so comparing the references is enough).
+     * Refreshes the cached filters and filter counts. {@code SwapRules} is immutable and replaced on every
+     * change, so comparing references detects changes.
      */
     private void updateCache()
     {
@@ -358,7 +323,7 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
         selectedRules = selectedTool == null ? List.of() : shownRules();
     }
 
-    /** The shown list (whitelist or blacklist) of the selected tool. Not cached: use selectedRules while drawing. */
+    /** Returns the shown list of the selected tool; uncached, so drawing uses {@code selectedRules}. */
     private List<SwapRules.Rule> shownRules()
     {
         return rules.forTool(selectedTool, blacklist);
@@ -386,11 +351,9 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
                 .orElse(namespace);
     }
 
-    // =====================================================================================
-    //  Filter slots: used by this screen and by the JEI / EMI plugins (compat package)
-    // =====================================================================================
+    // Filter slot access, also used by the JEI and EMI plugins.
 
-    /** Screen areas of the filter slots, by slot index. Empty while no stored tool is selected. */
+    /** Returns the screen areas of the filter slots; empty while no stored tool is selected. */
     public List<Rect2i> getFilterAreas()
     {
         List<Rect2i> areas = new ArrayList<>();
@@ -400,20 +363,20 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
         return areas;
     }
 
-    /** Puts the item into filter slot {@code index} of the selected tool's shown list (replace, or add if the slot is free). */
+    /** Sets filter slot {@code index} of the shown list, replacing it or adding a filter if the slot is free. */
     public void setFilter(int index, ItemStack stack)
     {
         if (selectedTool != null && !stack.isEmpty())
             apply(rules.withTarget(selectedTool, blacklist, index, BuiltInRegistries.ITEM.getKey(stack.getItem())));
     }
 
-    /** Adds the item as a new filter of the selected tool's shown list. */
+    /** Adds the item as a filter of the shown list. */
     public void addFilter(ItemStack stack)
     {
         setFilter(SwapRulesMenu.FILTER_SLOTS, stack);
     }
 
-    /** Light green over every filter slot: "you can drop it here" (used while EMI drags an item). */
+    /** Highlights every filter slot as a drop target. */
     public void renderDropTargets(GuiGraphicsExtractor graphics)
     {
         for (Rect2i area : getFilterAreas())
@@ -441,7 +404,7 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
         return topPos + SwapRulesMenu.SELECTOR_Y + (index / SwapRulesMenu.COLUMNS) * 18;
     }
 
-    /** Index of the 18x18 cell under the mouse in a 9-wide grid starting at item position (0, gridY), or -1. */
+    /** Returns the index of the 18x18 cell under the mouse in a 9-wide grid at {@code gridY}, or -1. */
     private int cellAt(double mouseX, double mouseY, int gridY, int cells)
     {
         double dx = mouseX - (leftPos + SwapRulesMenu.LEFT - 1);
@@ -461,10 +424,6 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
     {
         return cellAt(mouseX, mouseY, menu.filterY(), SwapRulesMenu.FILTER_SLOTS);
     }
-
-    // =====================================================================================
-    //  Input
-    // =====================================================================================
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick)
@@ -498,7 +457,7 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
         return super.mouseClicked(event, doubleClick);
     }
 
-    /** Mouse wheel over a tag filter: pick the previous / next tag of its block. */
+    /** Scrolling over a tag filter picks the previous or next tag of its block. */
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY)
     {
@@ -512,7 +471,7 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
                 List<Identifier> tags = blockTags(rule.target());
                 if (!tags.isEmpty())
                 {
-                    // Wheel up = previous, wheel down = next. An unknown tag (-1) starts at the first one.
+                    // Up: previous, down: next. An unknown tag (-1) starts at the first.
                     int current = tags.indexOf(rule.tag().orElse(null));
                     int next = current < 0 ? 0 : Math.floorMod(current + (scrollY > 0 ? -1 : 1), tags.size());
                     apply(rules.withTag(selectedTool, blacklist, filter, tags.get(next)));
@@ -523,7 +482,7 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
-    /** Shift-click an item in the inventory: add it as a filter (there is nowhere to move it to anyway). */
+    /** Shift-clicking an inventory item adds it as a filter. */
     @Override
     protected void slotClicked(Slot slot, int slotId, int mouseButton, ContainerInput type)
     {
@@ -535,10 +494,6 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
         }
         super.slotClicked(slot, slotId, mouseButton, type);
     }
-
-    // =====================================================================================
-    //  Rendering
-    // =====================================================================================
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
@@ -590,7 +545,7 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
             case ITEM ->
             {
                 lines.add(Component.translatable("gui.megatools.swap_rules.mode.item").withStyle(ChatFormatting.GREEN));
-                // An item that places no block: matches while it is the part under the crosshair (pick block).
+                // An item that places no block matches while it is the part under the crosshair.
                 if (Block.byItem(icon(rule.target()).getItem()) == Blocks.AIR)
                     lines.add(Component.translatable("gui.megatools.swap_rules.not_a_block").withStyle(ChatFormatting.YELLOW));
                 lines.add(Component.translatable(tags.isEmpty()
@@ -614,8 +569,8 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
     }
 
     /**
-     * The block's tags with the chosen one marked ("> #tag", white; the others grey), so the player sees
-     * what the mouse wheel will pick. Long lists show a window of TAG_LINES around the chosen tag.
+     * Adds the block's tags to the tooltip with the chosen one marked. Long lists show {@link #TAG_LINES}
+     * around the chosen tag.
      */
     private static void tagList(List<Identifier> tags, int chosen, List<Component> lines)
     {
@@ -637,16 +592,14 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
     {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick); // darkened world behind the menu
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
         int x = leftPos;
         int y = topPos;
         updateCache();
 
-        // Panel + tier-coloured title bar (same look as the tool GUI)
         ToolScreen.drawPanel(graphics, x, y, imageWidth, imageHeight);
         graphics.fill(x + 6, y + 4, x + imageWidth - 6, y + 16, menu.getTier().accentColor());
 
-        // ---- Stored tools ----
         int hoveredEntry = selectorAt(mouseX, mouseY);
         for (int i = 0; i < menu.selectorCells(); i++)
         {
@@ -666,12 +619,11 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
             if (i == hoveredEntry)
                 graphics.fill(cx, cy, cx + 16, cy + 16, HOVER);
         }
-        // Selection outline last, so neighbouring slot frames don't cover it.
+        // Draw the selection outline last, so neighbouring slot frames don't cover it.
         for (int i = 0; i < entries.size(); i++)
             if (entries.get(i).id().equals(selectedTool))
                 graphics.outline(selectorX(i) - 2, selectorY(i) - 2, 20, 20, GOLD);
 
-        // ---- Filter slots of the selected tool ----
         List<SwapRules.Rule> mine = selectedRules;
         int hoveredFilter = selectedTool == null ? -1 : filterAt(mouseX, mouseY);
         for (int i = 0; i < SwapRulesMenu.FILTER_SLOTS; i++)
@@ -697,12 +649,11 @@ public class SwapRulesScreen extends AbstractContainerScreen<SwapRulesMenu>
                 graphics.fill(fx, fy, fx + 16, fy + 16, HOVER);
         }
 
-        // ---- Player inventory ----
         for (Slot slot : menu.slots)
             ToolScreen.drawSlot(graphics, x + slot.x - 1, y + slot.y - 1);
     }
 
-    /** Title and section labels (coordinates relative to the GUI's corner). */
+    /** Draws the title and section labels. */
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
     {

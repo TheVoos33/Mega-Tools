@@ -45,67 +45,42 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Held-tool lighting (server side).
+ * Server side of held-tool lighting. While a player holds a lit tool, one invisible {@code ToolLightBlock}
+ * at level 15 follows them: at the head if free, otherwise at the feet, above the head or next to head and
+ * feet. Lights only replace air or still water and are placed without neighbour updates.
  *
- * While a player holds a Mega Tools tool (either hand) with torches in its torch slot, ONE invisible
- * ToolLightBlock at full brightness (15, whatever the torch) follows them:
+ * <p>To avoid flicker, a light only moves once the eyes are {@link #CELL_HYSTERESIS} into another block, a
+ * replaced light stays on for {@link #FADE_TICKS}, and in dense vegetation the current light is kept while
+ * within {@link #KEEP_REACH}. Players with an active shader pack get no light block.
  *
- *  - At the head (like a held torch). If the head cell is taken (door, ladder, vines, tall grass...)
- *    the feet, the cell above the head, then the cells around head and feet are tried, the one in
- *    front of the player first, so the light never disappears in doorways or on ladders.
- *
- * Smoother movement: vanilla block light can only sit on whole blocks, so a moving light always
- * steps. Two things keep it from flickering:
- *  - Hysteresis: the light stays where it is until the eyes are clearly (CELL_HYSTERESIS) inside
- *    another block, so moving along a block edge doesn't make it jump back and forth. Every light move
- *    is a light-engine update on the server and on every client nearby, so this also saves work.
- *  - Overlap: a light that is no longer needed stays lit for FADE_TICKS after its replacement was
- *    placed, so there is never a tick with neither light (no dark flash).
- *
- * Dense vegetation (grass, flowers, leaves): when every spot near the head is taken, the current light
- * is kept as long as it is within KEEP_REACH of the head, instead of disappearing until a free spot
- * turns up; this used to make the light blink on and off while walking through tall grass.
- *
- * Shaders: players whose client reports an active shader pack (ShaderLightPayload) get no light block;
- * the shader's handheld light lights them smoothly instead (MultiToolItem#getLightEmission). Other
- * players then see no light around them, since shaders only light the local player's own hand.
- *
- * Freshly loaded chunks: a client applies the light data of chunks it just received a little later, in a
- * queue. A light that changes in that time (right after logging in, or after a teleport) is changed in a
- * chunk whose light isn't applied yet, so the client skips it and then applies the older data from the
- * chunk packet: a lit spot without a light block stays behind until something else updates it. So when a
- * light changes near chunks a player received less than RESYNC_WINDOW ago, the light of those chunks is
- * sent to that player again once the server has worked it out (see noteLightChange).
- *
- * Lights only ever replace air or still water (waterlogged), so no block is ever destroyed, and they
- * are placed without neighbour updates so observers and redstone don't react to a passing player.
- * Because the light is a real block, every player sees it and no client mod is needed.
+ * <p>A client applies the light of freshly received chunks with a delay and can miss changes made in that
+ * time, so the light of recently sent chunks is re-sent after a change (see {@link #noteLightChange}).
  */
 public final class ToolLightManager
 {
-    /** Send to clients, but no neighbour/shape updates (observers, redstone, falling blocks ignore it). */
+    /** Block update flags: send to clients without neighbour or shape updates. */
     public static final int SET_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
-    /** Every tool light uses the maximum light level. */
+    /** Light level of every tool light. */
     public static final int LIGHT_LEVEL = 15;
-    /** How long a replaced light stays on after its successor was placed. */
+    /** Ticks a replaced light stays on after its successor is placed. */
     private static final int FADE_TICKS = 4;
-    /** The light only moves once the eyes are this far into another block. */
+    /** How far the eyes must be inside another block before the light moves. */
     private static final double CELL_HYSTERESIS = 0.3;
-    /** When no spot near the head is free, the current light is kept while it is this close (blocks). */
+    /** When no spot near the head is free, the current light is kept within this distance. */
     private static final int KEEP_REACH = 2;
-    /** Light changes this long after a chunk was sent to a player are re-sent to them (ticks). */
+    /** Ticks after a chunk was sent during which light changes in it are re-sent. */
     private static final int RESYNC_WINDOW = 300;
-    /** Changes are collected this long before the light is re-sent (ticks). */
+    /** Ticks changes are collected before the light is re-sent. */
     private static final int RESYNC_DELAY = 5;
-    /** The inside of a Nether portal frame is at most this wide and this high (vanilla PortalShape). */
+    /** Maximum inside width and height of a Nether portal frame. */
     private static final int PORTAL_SIZE = 21;
-    /** A level 15 light reaches this far (blocks). */
+    /** Distance a level 15 light reaches. */
     private static final int LIGHT_REACH = LIGHT_LEVEL - 1;
 
     private record LightKey(ResourceKey<Level> dimension, BlockPos pos) {}
 
-    /** The light one player currently uses (null = none, e.g. nothing free nearby). */
+    /** The light a player currently uses; {@code pos} is null when there is none. */
     private static final class PlayerLight
     {
         final ResourceKey<Level> dimension;
@@ -123,13 +98,13 @@ public final class ToolLightManager
     }
 
     private static final Map<UUID, PlayerLight> PLAYERS = new HashMap<>();
-    /** Lights no longer used by anyone, removed once the server tick reaches the stored value. */
+    /** Lights no longer used, mapped to the server tick at which they are removed. */
     private static final Map<LightKey, Long> FADING = new HashMap<>();
-    /** Players whose shader pack lights their held tool (no light block for them). */
+    /** Players whose shader pack lights their held tool. */
     private static final Set<UUID> SHADER_LIGHT = new HashSet<>();
-    /** Per player: chunks sent within the last RESYNC_WINDOW ticks (chunk -> server tick it was sent). */
+    /** Per player: recently sent chunks, mapped to the server tick they were sent. */
     private static final Map<UUID, Long2LongOpenHashMap> RECENT_CHUNKS = new HashMap<>();
-    /** Per player: chunks whose block light is re-sent soon. */
+    /** Per player: chunks whose block light is to be re-sent. */
     private static final Map<UUID, Long2ObjectOpenHashMap<Resync>> RESYNC = new HashMap<>();
 
     /** Block light sections of one chunk to re-send to one player. */
@@ -147,17 +122,13 @@ public final class ToolLightManager
 
     private ToolLightManager() {}
 
-    // =====================================================================================
-    //  Per-tick update
-    // =====================================================================================
-
     public static void onPlayerTick(PlayerTickEvent.Post event)
     {
-        // Fake players (machines that "use" items) never get lights: nothing would ever remove them.
+        // Fake players never get lights: nothing would remove them.
         if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer)
             return;
 
-        // Runs for every player every tick: the cheap held-item check comes first.
+        // Runs for every player every tick, so the cheap held-item check comes first.
         boolean lit = Config.HELD_LIGHT.get() && LightSources.isHoldingLight(player) && player.isAlive() && !player.isSpectator()
                 && !SHADER_LIGHT.contains(player.getUUID());
         if (!lit)
@@ -171,7 +142,7 @@ public final class ToolLightManager
         PlayerLight light = PLAYERS.get(player.getUUID());
         if (light == null || light.dimension != world.dimension())
         {
-            // New dimension: start over (the old light fades out).
+            // New dimension: start over; the old light fades out.
             release(player.level().getServer(), light);
             light = new PlayerLight(world.dimension());
             PLAYERS.put(player.getUUID(), light);
@@ -183,13 +154,13 @@ public final class ToolLightManager
             BlockPos old = light.pos;
             light.pos = next;
             if (next != null)
-                place(world, next);   // the new light first...
+                place(world, next);   // place the new light before the old one fades
             if (old != null)
-                fadeOut(player.level().getServer(), new LightKey(world.dimension(), old), player.level().getServer().getTickCount()); // ...then the old one fades
+                fadeOut(player.level().getServer(), new LightKey(world.dimension(), old), player.level().getServer().getTickCount());
         }
     }
 
-    /** Server tick: turn faded-out lights back into air/water. */
+    /** Removes lights whose fade time has passed. */
     public static void onServerTick(ServerTickEvent.Post event)
     {
         MinecraftServer server = event.getServer();
@@ -210,17 +181,13 @@ public final class ToolLightManager
         }
     }
 
-    // =====================================================================================
-    //  Choosing the position
-    // =====================================================================================
-
     /**
-     * Head first (like a held torch), then feet, then above the head, then the cells around head and
-     * feet (in front of the player first). Null if none is free.
+     * Returns the light position: head, feet, above the head, then the cells around head and feet, facing
+     * direction first. Null if none is free.
      */
     private static BlockPos findPosition(ServerLevel world, ServerPlayer player, Vec3 eye, BlockPos current)
     {
-        // Hysteresis: keep the current light while the eyes are still (almost) in its block.
+        // Hysteresis: keep the current light while the eyes are still near its block.
         if (current != null && nearCell(current, eye, CELL_HYSTERESIS) && isToolLight(world.getBlockState(current)))
             return current;
 
@@ -242,8 +209,7 @@ public final class ToolLightManager
                     return pos;
             }
 
-        // Nothing free (tall grass, flowers, leaves all around): keep the current light while it is still
-        // close, rather than switching it off until a free spot turns up.
+        // Nothing free: keep the current light while it is still close.
         if (current != null && isToolLight(world.getBlockState(current))
                 && Math.max(Math.abs(current.getX() - head.getX()),
                             Math.max(Math.abs(current.getY() - head.getY()), Math.abs(current.getZ() - head.getZ()))) <= KEEP_REACH)
@@ -251,7 +217,7 @@ public final class ToolLightManager
         return null;
     }
 
-    /** The 4 horizontal directions, the one the player faces first: facing, behind, right, left. */
+    /** Returns a horizontal direction by index: facing, behind, right, left. */
     private static Direction around(Direction facing, int index)
     {
         return switch (index)
@@ -263,7 +229,7 @@ public final class ToolLightManager
         };
     }
 
-    /** True if the eyes are inside {@code cell} grown by {@code margin} on every side (no allocation). */
+    /** Returns whether the eyes are inside {@code cell} grown by {@code margin} on every side. */
     private static boolean nearCell(BlockPos cell, Vec3 eye, double margin)
     {
         return eye.x >= cell.getX() - margin && eye.x < cell.getX() + 1 + margin
@@ -271,7 +237,7 @@ public final class ToolLightManager
                 && eye.z >= cell.getZ() - margin && eye.z < cell.getZ() + 1 + margin;
     }
 
-    /** Air, a still water source, or an existing tool light (ours, fading, or another player's). */
+    /** Returns whether a light can go here: air, a still water source or an existing tool light. */
     private static boolean isFree(ServerLevel world, BlockPos pos)
     {
         BlockState state = world.getBlockState(pos);
@@ -282,10 +248,6 @@ public final class ToolLightManager
     {
         return state.is(ModBlocks.TOOL_LIGHT.get());
     }
-
-    // =====================================================================================
-    //  Placing / removing
-    // =====================================================================================
 
     private static void place(ServerLevel world, BlockPos pos)
     {
@@ -308,7 +270,7 @@ public final class ToolLightManager
         noteLightChange(world, pos);
     }
 
-    /** No longer needed by this player: fade out unless someone else still uses it. */
+    /** Lets the light fade out unless another player still uses it. */
     private static void fadeOut(MinecraftServer server, LightKey key, long now)
     {
         if (server != null && !isInUse(key))
@@ -316,9 +278,8 @@ public final class ToolLightManager
     }
 
     /**
-     * The player leaves (logout, death, dimension change): remove the light right away instead of fading.
-     * A fade needs further server ticks; when a singleplayer world is closed, players are logged out
-     * after the last tick (and after ServerStoppingEvent), so a fading light was saved with the world.
+     * Removes the player's light immediately (logout, death, dimension change). Fading needs more ticks, which
+     * a closing singleplayer world doesn't get, so the light would be saved with the world.
      */
     private static void removeNow(MinecraftServer server, PlayerLight light)
     {
@@ -331,13 +292,13 @@ public final class ToolLightManager
             clearBlock(server, key);
     }
 
-    /** The player stops using their light (tool put away): it fades out. */
+    /** Lets the player's light fade out. */
     private static void release(MinecraftServer server, PlayerLight light)
     {
         if (light == null || server == null || light.pos == null)
             return;
         BlockPos pos = light.pos;
-        light.pos = null; // so isInUse no longer counts this player's light
+        light.pos = null; // so isInUse no longer counts it
         fadeOut(server, new LightKey(light.dimension, pos), server.getTickCount());
     }
 
@@ -345,7 +306,7 @@ public final class ToolLightManager
     {
         ServerLevel world = server.getLevel(key.dimension());
         if (world == null || !world.isLoaded(key.pos()))
-            return; // unloaded: the block's own scheduled tick removes it when the chunk loads
+            return; // unloaded: the block's scheduled tick removes it when the chunk loads
         BlockState state = world.getBlockState(key.pos());
         if (isToolLight(state))
         {
@@ -355,12 +316,8 @@ public final class ToolLightManager
     }
 
     /**
-     * A fire was placed by a player (flint and steel, fire charge, the tool's Ignite ability). Fire inside an
-     * obsidian frame makes a Nether portal only if the whole inside of the frame is AIR, and a tool light is
-     * not air: standing in the frame with a lit tool, the portal never appeared. So a light that sits INSIDE
-     * the frame the fire was placed in is removed first; lights anywhere else are left alone. NeoForge fires
-     * this event before the fire looks for its portal frame; the player's light comes back on their next tick
-     * (by then the frame is filled with portal blocks, so it is placed next to it).
+     * Removes tool lights inside the frame a fire was placed in. A Nether portal only forms if the whole inside
+     * of the frame is air, and a tool light isn't. The player's light is placed again on their next tick.
      */
     public static void onBlockPlaced(BlockEvent.EntityPlaceEvent event)
     {
@@ -370,7 +327,7 @@ public final class ToolLightManager
             return;
         BlockPos fire = event.getPos();
 
-        // Cheap check first: is any light in one of the two upright planes a portal through the fire could be in?
+        // Cheap check first: is any light in one of the two upright planes through the fire?
         boolean alongX = false, alongZ = false;
         for (PlayerLight light : PLAYERS.values())
             if (light.dimension == world.dimension() && light.pos != null && inPortalReach(light.pos, fire))
@@ -407,7 +364,7 @@ public final class ToolLightManager
         }
     }
 
-    /** Same plane-independent box test: a portal's inside is at most PORTAL_SIZE wide and high. */
+    /** Returns whether {@code pos} is within portal size of the fire on every axis. */
     private static boolean inPortalReach(BlockPos pos, BlockPos fire)
     {
         return Math.abs(pos.getX() - fire.getX()) < PORTAL_SIZE
@@ -416,11 +373,8 @@ public final class ToolLightManager
     }
 
     /**
-     * Collects the tool lights inside the frame around {@code fire}, for a portal standing along {@code axis}.
-     *
-     * The inside of a frame is the area of open cells (air, fire, tool lights) connected to the fire in that
-     * upright plane. It is walked cell by cell; as soon as the area is wider or higher than a portal can be,
-     * the fire is not in a frame (open ground, a cave) and nothing is collected.
+     * Collects the tool lights inside the frame around {@code fire} for a portal along {@code axis}: the open
+     * cells connected to the fire in that plane. Collects nothing if the area is larger than a portal can be.
      */
     private static void lightsInFrame(ServerLevel world, BlockPos fire, Direction.Axis axis, Set<BlockPos> result)
     {
@@ -445,13 +399,13 @@ public final class ToolLightManager
                 BlockState state = world.getBlockState(next);
                 boolean light = isToolLight(state);
                 if (!light && !state.isAir() && !state.is(BlockTags.FIRE) && !state.is(Blocks.NETHER_PORTAL))
-                    continue; // frame (or anything else solid): the area ends here
+                    continue; // solid: the area ends here
                 minAlong = Math.min(minAlong, next.get(axis));
                 maxAlong = Math.max(maxAlong, next.get(axis));
                 minY = Math.min(minY, next.getY());
                 maxY = Math.max(maxY, next.getY());
                 if (maxAlong - minAlong >= PORTAL_SIZE || maxY - minY >= PORTAL_SIZE)
-                    return; // too big for a portal: not a frame
+                    return; // too big for a portal
                 visited.add(next);
                 queue.add(next);
                 if (light)
@@ -469,25 +423,23 @@ public final class ToolLightManager
         return false;
     }
 
-    /** Asked by ToolLightBlock's self-check: is this light still used or fading out? */
+    /** Returns whether a light at this position is used or fading; asked by the block's self-check. */
     public static boolean isActiveLight(ServerLevel world, BlockPos pos)
     {
         LightKey key = new LightKey(world.dimension(), pos);
         return FADING.containsKey(key) || isInUse(key);
     }
 
-    // =====================================================================================
-    //  Re-sending light to clients that are still loading chunks
-    // =====================================================================================
-
-    /** Server: a chunk was sent to a player. */
+    /** Records a chunk sent to a player; skipped while held lights are disabled. */
     public static void onChunkSent(ChunkWatchEvent.Sent event)
     {
+        if (!Config.HELD_LIGHT.get())
+            return;
         RECENT_CHUNKS.computeIfAbsent(event.getPlayer().getUUID(), id -> new Long2LongOpenHashMap())
                 .put(event.getPos().pack(), event.getLevel().getServer().getTickCount());
     }
 
-    /** Server: a player no longer has a chunk (out of range or other dimension). */
+    /** Forgets a chunk the player no longer tracks. */
     public static void onChunkUnwatch(ChunkWatchEvent.UnWatch event)
     {
         UUID id = event.getPlayer().getUUID();
@@ -501,8 +453,8 @@ public final class ToolLightManager
     }
 
     /**
-     * A light at {@code pos} was placed, changed or removed. Players who received one of the chunks it
-     * reaches less than RESYNC_WINDOW ago get the block light of those chunks again shortly (see class doc).
+     * Schedules a re-send of block light to players who received a chunk reached by this light change within
+     * the last {@link #RESYNC_WINDOW} ticks.
      */
     public static void noteLightChange(ServerLevel world, BlockPos pos)
     {
@@ -552,7 +504,7 @@ public final class ToolLightManager
         return false;
     }
 
-    /** Server tick: forget old chunk sends and send the light that is due. */
+    /** Forgets old chunk sends and sends the light updates that are due. */
     private static void tickResync(MinecraftServer server)
     {
         long now = server.getTickCount();
@@ -579,12 +531,12 @@ public final class ToolLightManager
                 Resync resync = chunk.getValue();
                 if (resync.due > now)
                     continue;
-                ChunkPos pos = ChunkPos.unpack(chunk.getLongKey()); // read before remove(): the entry is invalid after it
+                ChunkPos pos = ChunkPos.unpack(chunk.getLongKey()); // read before remove() invalidates the entry
                 chunks.remove();
                 ServerLevel world = server.getLevel(resync.dimension);
                 if (world == null || player.level() != world)
                     continue;
-                // The server works out light on its own thread: send once the light changes queued so far are done.
+                // Light is computed on its own thread; send once the queued changes are done.
                 world.getChunkSource().getLightEngine().waitForPendingTasks(pos.x(), pos.z()).thenRunAsync(() ->
                 {
                     if (!player.hasDisconnected() && player.level() == world
@@ -597,18 +549,13 @@ public final class ToolLightManager
         }
     }
 
-    // =====================================================================================
-    //  Cleanup events
-    // =====================================================================================
-
-    /** Server: the player's client reports whether a shader pack lights the held tool (ShaderLightPayload). */
+    /** Records whether the player's shader pack lights the held tool; applied on the player's next tick. */
     public static void setShaderLight(ServerPlayer player, boolean shaderActive)
     {
         if (shaderActive)
             SHADER_LIGHT.add(player.getUUID());
         else
             SHADER_LIGHT.remove(player.getUUID());
-        // onPlayerTick removes or re-places this player's light on the next tick.
     }
 
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event)
@@ -632,10 +579,7 @@ public final class ToolLightManager
             removeNow(player.level().getServer(), PLAYERS.remove(player.getUUID()));
     }
 
-    /**
-     * After the server has fully stopped: forget everything. In singleplayer the JVM (and these static maps)
-     * outlives the world; a stale entry kept a saved light "in use" in the next world that was opened.
-     */
+    /** Forgets all state once the server has stopped; the static maps outlive a singleplayer world. */
     public static void onServerStopped(ServerStoppedEvent event)
     {
         PLAYERS.clear();
@@ -645,7 +589,7 @@ public final class ToolLightManager
         RESYNC.clear();
     }
 
-    /** Remove every light right away before the world saves, and forget them (the maps are static). */
+    /** Removes every light before the world saves. */
     public static void onServerStopping(ServerStoppingEvent event)
     {
         MinecraftServer server = event.getServer();

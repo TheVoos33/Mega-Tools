@@ -14,22 +14,14 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import java.util.List;
 
 /**
- * Auto-swap preview on the LEFT side of the hotbar.
- *
- *  - Holding a Mega Tools tool: every stored tool that matches the targeted block. Index 0 sits
- *    next to the hotbar; more candidates extend to the left and wrap upward if the screen is narrow.
- *    The selected one has a double gold frame (the others a single grey one), so the selection is
- *    readable by shape, not only colour. Above the icons: the swap key and "2/3" when there are
- *    several candidates (Shift + scroll to change).
- *  - Holding a swapped-out tool: one icon of the Mega Tools tool that R swaps back to.
- *
- * The preview stays clear of the off-hand slot (left of the hotbar for right-handed players) and
- * the hotbar attack indicator (left of the hotbar for left-handed players).
+ * Draws the auto-swap preview left of the hotbar: the candidates for the targeted block, with the selected
+ * one in a double gold frame, or the tool a held swapped-out tool swaps back to. Stays clear of the off-hand
+ * slot and the attack indicator.
  */
 public final class ToolHudOverlay
 {
-    private static final int CELL = 20;      // 16px item + 2px padding each side
-    private static final int STRIDE = 22;    // cell + gap
+    private static final int CELL = 20;      // item plus 2px padding on each side
+    private static final int STRIDE = 22;    // cell plus gap
     private static final int GOLD = 0xFFE8B923;
     private static final int GREY = 0xFF8A8A8A;
 
@@ -52,7 +44,6 @@ public final class ToolHudOverlay
             return;
         int selected = swapBack.isEmpty() ? AutoSwapClient.getSelectedIndex() : 0;
 
-        // ---- Right edge of the preview: left of the hotbar, skipping whatever vanilla draws there ----
         int centerX = graphics.guiWidth() / 2;
         int rightEdge = centerX - 91 - 4;
         if (mc.player.getMainArm() == HumanoidArm.RIGHT)
@@ -65,7 +56,7 @@ public final class ToolHudOverlay
             rightEdge = centerX - 91 - 22 - 4;       // attack indicator
         }
 
-        // ---- Grid: as many columns as fit, extra rows grow upward ----
+        // As many columns as fit; extra rows grow upward.
         int columns = Math.max(1, Math.min(candidates.size(), (rightEdge - 4) / STRIDE));
         int rows = (candidates.size() + columns - 1) / columns;
         int bottomY = graphics.guiHeight() - CELL - 1;
@@ -89,7 +80,6 @@ public final class ToolHudOverlay
             graphics.item(candidates.get(i), x + 2, y + 2);
         }
 
-        // ---- Key hint (and "2/3" counter) above the top row, aligned to the hotbar side ----
         Component hint = ModKeyMappings.SWAP_TOOL.getTranslatedKeyMessage().copy();
         if (candidates.size() > 1)
             hint = Component.translatable("hud.megatools.cycle_hint", hint, selected + 1, candidates.size());

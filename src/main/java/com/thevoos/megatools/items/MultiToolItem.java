@@ -48,6 +48,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.level.block.entity.BrushableBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -60,26 +61,17 @@ import org.jspecify.annotations.Nullable;
 import java.util.function.Consumer;
 
 /**
- * One class for every tool (Stone / Iron / Diamond / Netherite Paxel, the Mega Tool and its Allthemodium upgrades).
- * Behaviour differences come from {@link ToolTier}.
+ * Item class of every paxel and Mega Tool tier; behaviour differences come from {@link ToolTier}.
  *
- * How the vanilla abilities are provided:
- *  - Mining: a custom {@link Tool} data component (pickaxe+axe+shovel+hoe tag, cobweb like a sword,
- *    leaves/wool like shears). Vanilla reads this component for speed and "correct tool" checks.
- *  - Right-click on blocks: we delegate to the vanilla AxeItem/ShovelItem/HoeItem/FlintAndSteelItem
- *    useOn() with OUR stack in the context. Those methods damage the stack in the context (ours),
- *    and NeoForge asks our {@link #canPerformAction} whether the action is allowed - which is where
- *    the GUI toggles are enforced.
- *  - Brushing: we start "using" the item and forward onUseTick() to the vanilla BrushItem.
- *  - Shearing mobs: delegated to the vanilla ShearsItem (NeoForge IShearable: sheep, mooshroom,
- *    snow golem, bogged and modded mobs).
- *  - Shears, brush and flint and steel only work while a Support Tool is in the tool's Support Tool
- *    slot (ToolData#hasSupportTool), each with its own GUI toggle.
+ * <p>Mining uses a {@link Tool} component covering pickaxe, axe, shovel and hoe blocks, cobwebs and, with
+ * a Support Tool, shears blocks. Right-click abilities delegate to the vanilla axe, shovel, hoe, shears,
+ * brush and flint and steel items using this stack, and {@link #canPerformAction} enforces the toggles.
+ * Shear, Brush and Ignite need a Support Tool in the Support Tool slot.
  */
 public class MultiToolItem extends Item
 {
     private final ToolTier tier;
-    /** Mining rules without the shears speeds, used while no Support Tool (or Shear toggle) is active. */
+    /** Mining rules without the shears speeds, used while the shears ability is inactive. */
     private final Tool toolWithoutShears;
 
     public MultiToolItem(ToolTier tier, Item.Properties properties)
@@ -94,13 +86,9 @@ public class MultiToolItem extends Item
         return tier;
     }
 
-    // =====================================================================================
-    //  Never break: stop at 1 durability ("broken") so stored items are never lost
-    // =====================================================================================
-
     /**
-     * True when the tool is down to its last point of durability. A broken tool can't mine, attack or
-     * use abilities until repaired (see the repair recipes), but its GUI, storage and plates still work.
+     * Returns whether the tool is at its last point of durability. A broken tool can't mine, attack or use
+     * abilities, but its menu, storage and plates still work.
      */
     public static boolean isBroken(ItemStack stack)
     {
@@ -109,21 +97,17 @@ public class MultiToolItem extends Item
                 && stack.getDamageValue() >= stack.getMaxDamage() - 1;
     }
 
-    /**
-     * NeoForge hook called by ItemStack#hurtAndBreak before damage is applied. Trimming the amount so
-     * the tool keeps at least 1 durability means vanilla's "durability reached 0 -> destroy the item"
-     * step never happens, whatever caused the damage (mining, combat, abilities, other mods).
-     */
+    /** Limits damage so the tool keeps at least 1 durability and is never destroyed. */
     @Override
     public <T extends LivingEntity> int damageItem(ItemStack stack, int amount, T entity, Consumer<Item> onBroken)
     {
         if (amount <= 0 || !stack.isDamageableItem())
-            return amount; // repairs (negative amounts) and unbreakable tools are untouched
+            return amount; // repairs and unbreakable tools are unaffected
         int usableLeft = stack.getMaxDamage() - 1 - stack.getDamageValue();
         return Math.max(0, Math.min(amount, usableLeft));
     }
 
-    /** Second safety net: even code that sets damage directly can't push the tool past 1 durability. */
+    /** Keeps directly set damage from going past 1 durability. */
     @Override
     public void setDamage(ItemStack stack, int damage)
     {
@@ -131,65 +115,66 @@ public class MultiToolItem extends Item
         super.setDamage(stack, max > 0 ? Math.min(damage, max - 1) : damage);
     }
 
-    /** Action-bar hint shown when the player tries to use a broken tool (client side, no spam to the server). */
+    /** Returns whether the stack is a Mega Tool of any tier. */
+    public static boolean isMegaTool(ItemStack stack)
+    {
+        return stack.getItem() instanceof MultiToolItem tool && tool.getTier().isMega();
+    }
+
+    /** Shows the broken tool message on the client. */
     public static void showBrokenMessage(Player player)
     {
         if (player.level().isClientSide())
             player.sendOverlayMessage(Component.translatable("message.megatools.tool_broken").withStyle(ChatFormatting.RED));
     }
 
-    // =====================================================================================
-    //  Item properties: tool component, attributes, durability, fire resistance
-    // =====================================================================================
-
     private static Item.Properties applyTier(ToolTier tier, Item.Properties properties)
     {
         properties.component(DataComponents.TOOL, createToolComponent(tier, tier.supportTools()))
-                  // Sword behaviour: lose 1 durability per hit (no-op for the unbreakable Mega Tool).
+                  // Loses 1 durability per hit, like a sword.
                   .component(DataComponents.WEAPON, new Weapon(1))
-                  .attributes(createAttributes(tier));
-        tier.applyRepairItem(properties); // anvil repair with the tier's material (none for the Mega Tool)
+                  .attributes(createAttributes(tier))
+                  .setNoCombineRepair();
+        tier.applyRepairItem(properties); // anvil repair material; the Mega Tools have none
 
         if (tier.durability() > 0)
-            properties.durability(tier.durability());   // also forces stack size 1
+            properties.durability(tier.durability());   // also limits the stack size to 1
         else
-            properties.stacksTo(1);                       // Mega Tool: no durability = infinite use
+            properties.stacksTo(1);
 
         if (tier.isMega())
-            properties.fireResistant().rarity(Rarity.EPIC); // survives fire and lava as a dropped item
+            properties.fireResistant().rarity(Rarity.EPIC);
         else if (tier == ToolTier.NETHERITE)
-            properties.fireResistant();                     // like vanilla netherite tools
+            properties.fireResistant();
 
         return properties;
     }
 
     /**
-     * Mining rules (first matching rule wins for speed; first rule with a drop flag wins for drops).
+     * Builds the mining rules. The first matching rule sets the speed; the first rule with a drop flag decides drops.
      */
     private static Tool createToolComponent(ToolTier tier, boolean withShears)
     {
-        // Tags are looked up the way vanilla's tool materials do it: bound once the tags are loaded.
+        // Bind the tags like vanilla's tool materials do.
         HolderGetter<Block> blocks = BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.BLOCK);
         List<Tool.Rule> rules = new ArrayList<>();
-        // Blocks this tier is too weak for (e.g. obsidian for stone) mine but do not drop.
+        // Blocks this tier is too weak for mine without dropping.
         if (!tier.isMega())
             rules.add(Tool.Rule.deniesDrops(blocks.getOrThrow(tier.incorrectBlocksForDrops())));
-        // Sword ability: cobwebs break fast and drop string.
         rules.add(Tool.Rule.minesAndDrops(HolderSet.direct(Block::builtInRegistryHolder, Blocks.COBWEB), 15.0F));
-        // Shears ability: same speeds as vanilla shears (only used while a Support Tool is in, see getDestroySpeed).
+        // Shears speeds; only used while the shears ability is active (see getDestroySpeed).
         if (withShears)
         {
             rules.add(Tool.Rule.overrideSpeed(blocks.getOrThrow(BlockTags.LEAVES), 15.0F));
             rules.add(Tool.Rule.overrideSpeed(blocks.getOrThrow(BlockTags.WOOL), 5.0F));
             rules.add(Tool.Rule.overrideSpeed(HolderSet.direct(Block::builtInRegistryHolder, Blocks.VINE, Blocks.GLOW_LICHEN), 2.0F));
         }
-        // Pickaxe + axe + shovel + hoe.
         rules.add(Tool.Rule.minesAndDrops(blocks.getOrThrow(ModTags.MINEABLE_WITH_PAXEL), tier.miningSpeed()));
-        // Mega Tool takes no damage per block. Like vanilla tools (not swords), it can break blocks in creative.
+        // The Mega Tool takes no damage from mining. Like other tools, it breaks blocks in creative.
         return new Tool(rules, 1.0F, tier.isMega() ? 0 : 1, true);
     }
 
-    /** Attack damage/speed. The player has 1 base damage, so the modifier is (total - 1). */
+    /** Attack modifiers; the values are totals, so the player's base damage (1) and speed (4) are subtracted. */
     private static ItemAttributeModifiers createAttributes(ToolTier tier)
     {
         return ItemAttributeModifiers.builder()
@@ -202,14 +187,9 @@ public class MultiToolItem extends Item
                 .build();
     }
 
-    // =====================================================================================
-    //  Mining / combat
-    // =====================================================================================
-
     /**
-     * Only a real switch (other hotbar slot or other item) plays the lower-and-raise equip animation.
-     * NeoForge's default re-equips whenever the stack object is replaced, which for these tools happens on
-     * every data update (torch count, toggles, plates, durability sync).
+     * Plays the equip animation only on a real switch. The default re-equips whenever the stack is replaced,
+     * which happens on every data change of these tools.
      */
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged)
@@ -218,12 +198,8 @@ public class MultiToolItem extends Item
     }
 
     /**
-     * Shader handheld light (Iris / Oculus 1.8+). Iris mixes its IrisItemLightProvider interface into every
-     * Item and asks this method how much light a held item gives; shader packs with "handheld lighting"
-     * then light the area smoothly around the player, without placing blocks. This method has exactly that
-     * interface method's signature, so it is used when Iris is installed and simply unused otherwise (no
-     * dependency on Iris). While a shader pack is active the client also tells the server to stop placing
-     * light blocks for this player (see ShaderLightClient / ToolLightManager).
+     * Light level for shader handheld lighting. Matches Iris's {@code IrisItemLightProvider} method, which
+     * Iris adds to every item, so it is used when Iris is installed without a dependency on it.
      */
     public int getLightEmission(Player player, ItemStack stack)
     {
@@ -231,9 +207,7 @@ public class MultiToolItem extends Item
     }
 
     /**
-     * Called whenever a swing starts (both sides). Client, local player, Mega Tool: lets the first-person
-     * renderer tell a right-click ability swing from a mining swing (MegaToolPoke#onLocalSwing). The
-     * vanilla swing itself always continues (false), so third person and other players see it as usual.
+     * Lets the first-person renderer tell an ability swing from a mining swing; the vanilla swing always runs.
      */
     @Override
     public boolean onEntitySwing(ItemStack stack, LivingEntity entity, InteractionHand hand)
@@ -243,44 +217,40 @@ public class MultiToolItem extends Item
         return false;
     }
 
-    /** Shears speeds (leaves, wool, vines) only while the shears ability is active. */
+    /** Uses the shears speeds only while the shears ability is active. */
     @Override
     public float getDestroySpeed(ItemStack stack, BlockState state)
     {
         if (tier.isMega() && state.is(ModTags.NOT_MINEABLE))
-            return 1.0F; // not the right tool: hand speed
+            return 1.0F; // not the correct tool: hand speed
         if (tier.supportTools() && !ToolData.supportAbility(stack, ToolSettings.SHEAR))
             return toolWithoutShears.getMiningSpeed(state);
         return super.getDestroySpeed(stack, state);
     }
 
     /**
-     * The Mega Tools count as the correct tool for every block except #megatools:not_mineable (and the
-     * Allthemodium ores their tier is too weak for, see ToolTier#tooWeakFor), so everything else drops.
+     * The Mega Tools are the correct tool for every block except {@code #megatools:not_mineable} and ores
+     * their tier is too weak for.
      */
     @Override
     public boolean isCorrectToolForDrops(ItemStack stack, BlockState state)
     {
         if (isBroken(stack))
-            return false; // broken: no tool drops, like an empty hand
+            return false;
         if (tier.isMega())
             return !state.is(ModTags.NOT_MINEABLE) && !tier.tooWeakFor(state);
         return super.isCorrectToolForDrops(stack, state);
     }
 
-    /**
-     * NeoForge "item abilities": which vanilla tool actions this item can perform.
-     * Used by block interactions (stripping, pathing, tilling), shear loot checks, sweep attacks, etc.
-     * The right-click abilities honour the GUI toggles stored on the stack.
-     */
+    /** Returns the item abilities the tool has; the right-click abilities follow their toggles. */
     @Override
     public boolean canPerformAction(ItemInstance instance, ItemAbility ability)
     {
-        // Asked for stacks and (rarely) for item templates, such as recipe results; read a template as a stack.
+        // Also asked for item templates such as recipe results; read those as a stack.
         ItemStack stack = instance instanceof ItemStack itemStack ? itemStack
                 : instance instanceof ItemStackTemplate template ? template.create() : ItemStack.EMPTY;
         if (stack.isEmpty() || isBroken(stack))
-            return false; // broken: no stripping, shearing, sweeping...
+            return false;
         ToolSettings settings = ToolData.getSettings(stack);
 
         if (ability == ItemAbilities.AXE_STRIP || ability == ItemAbilities.AXE_SCRAPE || ability == ItemAbilities.AXE_WAX_OFF)
@@ -289,7 +259,7 @@ public class MultiToolItem extends Item
             return settings.has(ToolSettings.PATH);
         if (ability == ItemAbilities.HOE_TILL)
             return settings.has(ToolSettings.TILL);
-        // Support Tool abilities: other mods' blocks and loot tables ask for these too.
+        // Other mods' blocks and loot tables also query these abilities.
         if (ItemAbilities.DEFAULT_SHEARS_ACTIONS.contains(ability))
             return ToolData.supportAbility(stack, ToolSettings.SHEAR);
         if (ItemAbilities.DEFAULT_BRUSH_ACTIONS.contains(ability))
@@ -297,16 +267,13 @@ public class MultiToolItem extends Item
         if (ItemAbilities.DEFAULT_FLINT_ACTIONS.contains(ability))
             return ToolData.supportAbility(stack, ToolSettings.IGNITE);
 
-        // (Digging itself comes from the Tool component; there are no dig abilities any more.)
         return ItemAbilities.DEFAULT_AXE_ACTIONS.contains(ability)
                 || ItemAbilities.DEFAULT_SHOVEL_ACTIONS.contains(ability)
                 || ItemAbilities.DEFAULT_HOE_ACTIONS.contains(ability)
                 || ability == ItemAbilities.SWORD_SWEEP;
     }
 
-    // =====================================================================================
-    //  Right click on a block: brush -> TNT -> torch -> strip -> path/till -> trim -> ignite
-    // =====================================================================================
+    // Right click on a block, in priority order: brush, TNT, torch, strip, path/till, trim, ignite.
 
     @Override
     public InteractionResult useOn(UseOnContext context)
@@ -325,38 +292,33 @@ public class MultiToolItem extends Item
 
         boolean support = ToolData.hasSupportTool(stack);
 
-        // 1. Brush: start "using" the item; brushing happens in onUseTick. Only on brushable blocks.
-        if (support && settings.has(ToolSettings.BRUSH) && player != null
-                && level.getBlockEntity(pos) instanceof BrushableBlockEntity)
+        if (support && settings.has(ToolSettings.BRUSH) && player != null && isBrushable(level, pos))
         {
             player.startUsingItem(context.getHand());
             return InteractionResult.CONSUME;
         }
 
-        // 2. Flint and steel on TNT (also modded TNT, like AE2's Tiny TNT): those blocks only accept the real
-        //    flint and steel item.
+        // TNT only reacts to the real flint and steel item, so it is lit directly.
         if (support && settings.has(ToolSettings.IGNITE))
         {
             InteractionResult tnt = tryIgniteTnt(context, stack);
             if (tnt.consumesAction()) return tnt;
         }
 
-        // 3. Place Torch: put one torch from the torch slot on the clicked face. Comes before strip,
-        //    path and till, which would otherwise always win on logs, grass and dirt.
+        // Before strip, path and till, which would otherwise always win on logs, grass and dirt.
         if (settings.has(ToolSettings.PLACE_TORCH))
         {
             InteractionResult torch = tryPlaceTorch(context, stack);
             if (torch.consumesAction()) return torch;
         }
 
-        // 4. Axe: strip logs, scrape/un-wax copper.
         if (settings.has(ToolSettings.STRIP))
         {
             InteractionResult result = Items.IRON_AXE.useOn(context);
             if (result.consumesAction()) return result;
         }
 
-        // 5. Shovel path vs hoe till: both work on grass/dirt, so sneaking picks the hoe first.
+        // Path and till both work on grass and dirt; sneaking tries till first.
         boolean sneaking = player != null && player.isSecondaryUseActive();
         Item first = sneaking ? Items.IRON_HOE : Items.IRON_SHOVEL;
         Item second = sneaking ? Items.IRON_SHOVEL : Items.IRON_HOE;
@@ -365,15 +327,13 @@ public class MultiToolItem extends Item
         result = tryDigAction(second, settings, context);
         if (result.consumesAction()) return result;
 
-        // 6. Shears: trim growing plants (cave vines, kelp, weeping/twisting vines) so they stop growing,
-        //    plus anything other mods add through the SHEARS_TRIM ability.
+        // Trims growing plants so they stop growing.
         if (support && settings.has(ToolSettings.SHEAR))
         {
             InteractionResult trim = Items.SHEARS.useOn(context);
             if (trim.consumesAction()) return trim;
         }
 
-        // 7. Flint and steel: light campfires/candles or place fire.
         if (support && settings.has(ToolSettings.IGNITE))
         {
             InteractionResult ignite = Items.FLINT_AND_STEEL.useOn(context);
@@ -382,10 +342,7 @@ public class MultiToolItem extends Item
         return InteractionResult.PASS;
     }
 
-    /**
-     * Lights TNT exactly like flint and steel does (TntBlock and modded TNT check for the flint and steel
-     * item itself). Works for every block that reacts to catching fire (see Ignitables).
-     */
+    /** Ignites TNT-like blocks (see {@link Ignitables}) the way flint and steel does. */
     private static InteractionResult tryIgniteTnt(UseOnContext context, ItemStack tool)
     {
         Level level = context.getLevel();
@@ -397,7 +354,7 @@ public class MultiToolItem extends Item
         Player player = context.getPlayer();
         if (!level.isClientSide())
         {
-            // false: not primed (e.g. TNT explosions switched off by a game rule): the block stays.
+            // not primed, e.g. TNT explosions disabled by a game rule: the block stays
             if (!state.onCaughtFire(level, pos, context.getClickedFace(), player))
                 return InteractionResult.FAIL;
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL_IMMEDIATE);
@@ -411,9 +368,8 @@ public class MultiToolItem extends Item
     }
 
     /**
-     * Places one torch from the torch slot exactly like right-clicking with the torch itself (standing or
-     * wall torch, sound, block updates). A one-item copy is placed; the tool's count only goes down on
-     * the server, and not in creative.
+     * Places one torch from the torch slot like the torch item would. The stored count is only reduced on the
+     * server and not in creative.
      */
     private static InteractionResult tryPlaceTorch(UseOnContext context, ItemStack tool)
     {
@@ -430,18 +386,15 @@ public class MultiToolItem extends Item
         Player player = context.getPlayer();
         if (result.consumesAction() && !context.getLevel().isClientSide()
                 && (player == null || !player.getAbilities().instabuild))
-            ToolData.setTorches(tool, torches.copyWithCount(torches.getCount() - 1)); // 0 left -> slot empty
+            ToolData.setTorches(tool, torches.copyWithCount(torches.getCount() - 1));
         return result;
     }
 
-    /**
-     * One-time move from the old single-item light slot (TOOL_LIGHT) to the torch slot. A torch moves
-     * over; anything else (lantern, glowstone...) is given back to the player.
-     */
+    /** Migrates the legacy light slot: a torch moves to the torch slot, anything else goes to the player. */
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot)
     {
-        if (!stack.has(ModDataComponents.TOOL_LIGHT.get())) // (server only)
+        if (!stack.has(ModDataComponents.TOOL_LIGHT.get()))
             return;
         ItemStack legacy = ToolData.getLegacyLight(stack);
         stack.remove(ModDataComponents.TOOL_LIGHT.get());
@@ -465,14 +418,22 @@ public class MultiToolItem extends Item
         return vanillaTool.useOn(context);
     }
 
-    // =====================================================================================
-    //  Brush support (held right click)
-    // =====================================================================================
+    /**
+     * Returns whether right click starts brushing this block: a {@code BrushableBlock}, a block with a
+     * {@code BrushableBlockEntity}, or a block in {@code #megatools:brushable}.
+     */
+    private static boolean isBrushable(Level level, BlockPos pos)
+    {
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock() instanceof BrushableBlock
+                || state.is(ModTags.BRUSHABLE)
+                || level.getBlockEntity(pos) instanceof BrushableBlockEntity;
+    }
 
     @Override
     public int getUseDuration(ItemStack stack, LivingEntity entity)
     {
-        return ToolData.hasSupportTool(stack) ? 200 : 0; // same duration as the vanilla brush
+        return ToolData.hasSupportTool(stack) ? 200 : 0; // same as the vanilla brush
     }
 
     @Override
@@ -481,7 +442,7 @@ public class MultiToolItem extends Item
         return ToolData.hasSupportTool(stack) ? ItemUseAnimation.BRUSH : ItemUseAnimation.NONE;
     }
 
-    /** Forward each use tick to the vanilla brush logic (raycast, particles, sound, BrushableBlockEntity#brush). */
+    /** Forwards each use tick to the vanilla brush. */
     @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remainingUseDuration)
     {
@@ -490,10 +451,6 @@ public class MultiToolItem extends Item
         else
             entity.releaseUsingItem();
     }
-
-    // =====================================================================================
-    //  Shears on entities
-    // =====================================================================================
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand)
@@ -505,27 +462,18 @@ public class MultiToolItem extends Item
             showBrokenMessage(player);
             return InteractionResult.PASS;
         }
-        // Vanilla shears logic with our stack: works for every IShearable mob, vanilla or modded.
+        // Works for every IShearable mob.
         return Items.SHEARS.interactLivingEntity(stack, player, target, hand);
     }
 
-    // =====================================================================================
-    //  Enchanting / repair / tooltip
-    // =====================================================================================
-
     /*
-     * The tools themselves are never enchanted (enchanting table, anvil + book): their enchantments come
-     * only from the loaded Enchantment Plate, because loading a plate replaces the tool's enchantments.
-     * They are also kept out of the vanilla tool item tags (#minecraft:pickaxes etc.), which is what
-     * makes vanilla enchantments apply to an item.
+     * The tools are never enchanted directly: their enchantments come from the loaded Enchantment Plate.
+     * They are kept out of the vanilla tool item tags so vanilla enchanting doesn't apply to them.
      */
 
-    /*
-     * Enchanting table: the tool has no "enchantable" component, so the table never accepts it.
-     * Repair material: set on the item properties (ToolTier#applyRepairItem).
-     */
+    // The enchanting table never accepts the tool: it has no enchantable component.
 
-    /** Anvil and /enchant: no enchantment can be put on the tool directly (use a plate instead). */
+    /** Blocks enchanting the tool in an anvil or with /enchant; plates are used instead. */
     @Override
     public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment)
     {
@@ -533,7 +481,7 @@ public class MultiToolItem extends Item
     }
 
     @Override
-    @SuppressWarnings("deprecation") // the vanilla way for items to add tooltip lines
+    @SuppressWarnings("deprecation")
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag)
     {
@@ -545,7 +493,7 @@ public class MultiToolItem extends Item
                 case IRON -> Items.IRON_INGOT;
                 case DIAMOND -> Items.DIAMOND;
                 case NETHERITE -> Items.NETHERITE_INGOT;
-                default -> null; // Mega Tools: no built-in repair recipe (unbreakable by default)
+                default -> null; // Mega Tools have no repair recipe
             };
             tooltip.accept(Component.translatable("tooltip.megatools.broken").withStyle(ChatFormatting.RED));
             if (material != null)
@@ -560,10 +508,10 @@ public class MultiToolItem extends Item
             tooltip.accept(Component.translatable("tooltip.megatools.storage", used, tier.storageSlots())
                     .withStyle(ChatFormatting.GRAY));
         }
-        if (tier.isMega())  // a modpack can give the Mega Tool durability in megatools-startup.toml
+        if (tier.isMega())  // the Mega Tool can be given durability in megatools-startup.toml
             tooltip.accept(Component.translatable(stack.isDamageableItem() ? "tooltip.megatools.mega_breakable" : "tooltip.megatools.mega")
                     .withStyle(ChatFormatting.GOLD));
-        // With Allthemodium: which ores this Mega Tool tier can't break yet.
+        // With Allthemodium: which ores this tier can't break.
         if (ModItems.ALLTHEMODIUM && tier == ToolTier.MEGA)
             tooltip.accept(Component.translatable("tooltip.megatools.mega_tier.mega").withStyle(ChatFormatting.DARK_GRAY));
         else if (ModItems.ALLTHEMODIUM && tier == ToolTier.MEGA_ALLTHEMODIUM)

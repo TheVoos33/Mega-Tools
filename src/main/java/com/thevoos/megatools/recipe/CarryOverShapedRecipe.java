@@ -15,20 +15,16 @@ import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.Level;
 
 /**
- * A normal shaped recipe (same JSON as minecraft:crafting_shaped) that carries a Mega Tools
- * tool's settings, storage, plates and name over to the result. JSON type:
- * "megatools:crafting_shaped_carry_over".
- *
- * Because it IS a ShapedRecipe, the recipe book, auto-placement and recipe viewers treat it
- * like any vanilla recipe. Only matches() and assemble() are extended.
+ * Shaped recipe ({@code megatools:crafting_shaped_carry_over}) that carries the tool ingredient's contents
+ * and settings over to the result. Same JSON as {@code minecraft:crafting_shaped}.
  */
 public class CarryOverShapedRecipe extends ShapedRecipe implements PreservesToolData
 {
-    // Kept here because ShapedRecipe's own result field isn't accessible.
+    // ShapedRecipe's own field isn't accessible.
     private final ItemStackTemplate carryResult;
     /**
-     * The result as a stack, for the checks in matches() (never handed out). Created on first use: recipes are
-     * read before item components are bound, so creating it in the constructor crashes the game at startup.
+     * The result as a stack, used only by matches(). Created lazily because recipes are read before item
+     * components are bound.
      */
     private ItemStack resultForChecks;
 
@@ -39,7 +35,7 @@ public class CarryOverShapedRecipe extends ShapedRecipe implements PreservesTool
         this.carryResult = result;
     }
 
-    /** Vanilla shape match AND the tool's contents fit in the result (never deletes items). */
+    /** Matches only if the tool's contents fit in the result. */
     private ItemStack resultForChecks()
     {
         if (resultForChecks == null)
@@ -53,7 +49,7 @@ public class CarryOverShapedRecipe extends ShapedRecipe implements PreservesTool
         return super.matches(input, level) && ToolCarryOver.canCarryOver(input, resultForChecks());
     }
 
-    /** Vanilla result, then the tool data is copied onto it. */
+    /** Copies the tool's data onto the result. */
     @Override
     public ItemStack assemble(CraftingInput input)
     {
@@ -68,7 +64,6 @@ public class CarryOverShapedRecipe extends ShapedRecipe implements PreservesTool
         return ModRecipes.SHAPED_CARRY_OVER.get();
     }
 
-    // ---- JSON format: identical to minecraft:crafting_shaped ----
     public static final MapCodec<CarryOverShapedRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Recipe.CommonInfo.MAP_CODEC.forGetter(r -> r.commonInfo),
             CraftingRecipe.CraftingBookInfo.MAP_CODEC.forGetter(r -> r.bookInfo),
@@ -76,7 +71,6 @@ public class CarryOverShapedRecipe extends ShapedRecipe implements PreservesTool
             ItemStackTemplate.CODEC.fieldOf("result").forGetter(r -> r.carryResult)
     ).apply(instance, CarryOverShapedRecipe::new));
 
-    // ---- Network format (recipes are synced to clients) ----
     public static final StreamCodec<RegistryFriendlyByteBuf, CarryOverShapedRecipe> STREAM_CODEC = StreamCodec.composite(
             Recipe.CommonInfo.STREAM_CODEC, r -> r.commonInfo,
             CraftingRecipe.CraftingBookInfo.STREAM_CODEC, r -> r.bookInfo,

@@ -5,10 +5,7 @@ import net.minecraft.world.SimpleContainer;
 
 import java.util.function.Consumer;
 
-/**
- * A SimpleContainer that reports every change to one listener. Minecraft 26.1 removed the listeners
- * of SimpleContainer, which the tool menu uses to write each change straight back into the tool.
- */
+/** A {@code SimpleContainer} that reports every change to one listener; 26.1 removed its own listeners. */
 public class ListenedContainer extends SimpleContainer
 {
     private Consumer<Container> listener = container -> {};
@@ -18,7 +15,7 @@ public class ListenedContainer extends SimpleContainer
         super(size);
     }
 
-    /** Set after the container is filled, so loading the tool's data doesn't trigger a save. */
+    /** Sets the listener; set it after filling the container so loading doesn't trigger a write. */
     public void setListener(Consumer<Container> listener)
     {
         this.listener = listener;

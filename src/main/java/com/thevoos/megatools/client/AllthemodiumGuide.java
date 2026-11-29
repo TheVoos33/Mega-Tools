@@ -14,12 +14,9 @@ import net.neoforged.neoforge.resource.JarContentsPackResources;
 import java.util.Optional;
 
 /**
- * The guide page about the Allthemodium Mega Tool upgrades (allthemodium_upgrades.md) lives in its own built-in
- * resource pack, resourcepacks/allthemodium_guide in the jar. The pack is only added when Allthemodium is
- * installed, always on and hidden from the resource pack screen. Without Allthemodium GuideME never sees the
- * page, so it doesn't show up in the guide (and its item_ids don't point at items that don't exist).
- * The pack also replaces the guide picture models_3d_2d.png with a version that shows the Allthemodium tiers
- * (made by Resources/Images/make_models_3d_2d.py --atm).
+ * Adds the built-in {@code allthemodium_guide} resource pack when Allthemodium is installed. It adds the
+ * Allthemodium upgrade guide page and replaces {@code models_3d_2d.png} and {@code mega_tool.md} with
+ * versions covering the Allthemodium tiers. Keep its {@code mega_tool.md} in sync with the main guide's copy.
  */
 public final class AllthemodiumGuide
 {
@@ -27,7 +24,7 @@ public final class AllthemodiumGuide
 
     private AllthemodiumGuide() {}
 
-    /** Mod bus: add the hidden, always-on pack when Allthemodium is installed. */
+    /** Adds the hidden, always-on pack when Allthemodium is installed. */
     public static void onAddPackFinders(AddPackFindersEvent event)
     {
         if (event.getPackType() != PackType.CLIENT_RESOURCES || !ModList.get().isLoaded("allthemodium"))
@@ -38,7 +35,7 @@ public final class AllthemodiumGuide
                 new JarContentsPackResources.JarContentsResourcesSupplier(
                         ModList.get().getModFileById(MegaTools.MODID).getFile().getContents(), PACK_FOLDER),
                 PackType.CLIENT_RESOURCES,
-                new PackSelectionConfig(true, Pack.Position.TOP, false)); // required = always on
+                new PackSelectionConfig(true, Pack.Position.TOP, false)); // required: always on
         if (pack == null)
         {
             MegaTools.LOGGER.warn("The built-in Allthemodium guide pack could not be read");

@@ -11,10 +11,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Gives Mega Tools the last word on the mining speed: replaces the value Player#getDestroySpeed returns,
- * which is computed after vanilla's penalties and after every PlayerEvent.BreakSpeed listener of other
- * mods (see MegaToolMining for why an event listener wasn't enough). Priority above the default 1000,
- * so this also runs after other mods' injections at the same point.
+ * Replaces the result of {@code Player#getDestroySpeed} for the mod's tools (see {@code MegaToolMining}). The
+ * result is computed after every BreakSpeed listener; the raised priority also runs this after other
+ * mods' injections at the same point.
  */
 @Mixin(value = Player.class, priority = 1500)
 public abstract class PlayerMixin

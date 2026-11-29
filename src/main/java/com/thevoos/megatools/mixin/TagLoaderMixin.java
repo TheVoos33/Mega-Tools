@@ -19,13 +19,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Adds the entries of config/megatools-storage-whitelist.json to the item tag #megatools:storable_item
- * while item tags are loaded (world load and /reload). They are real tag entries: synced to clients and
- * visible to JEI/EMI and other mods like any other.
- *
- * They are put IN FRONT of the entries from datapacks. A tag is built by going through its entries in
- * order, adding and removing, so a datapack's "remove" list comes after them and takes them out again:
- * a datapack (or KubeJS) has the last word over the config file.
+ * Adds the entries of {@code megatools-storage-whitelist.json} to {@code #megatools:storable_item} while
+ * item tags load. They are placed before the datapack entries, so a datapack can still remove them.
  */
 @Mixin(TagLoader.class)
 public abstract class TagLoaderMixin

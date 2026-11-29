@@ -21,36 +21,28 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Things other mods attach to a block that isn't theirs, for tool auto-swap (client side): while the
- * player looks at one, the tools of the attachment's mod are pre-selected too, next to the
- * tools for the block itself (see AutoSwapClient).
- *
- *  - Entities sitting on the block, e.g. Logistics Network's Logistics Node, which covers any
- *    inventory. Which entity types count is the "attachments" list of megatools-tool-aliases.json
- *    (ToolAliases#attachmentEntities). The entity belongs to the block that contains its centre.
- *  - Transfer Labels: labels sit on a block's face, between that block and its neighbour, and are kept
- *    in the mod's own client-side storage, not in the world. Only looking at the label itself counts,
- *    not the blocks it connects. Read through reflection, so there is no dependency on the mod; if its classes ever change, this part
- *    switches itself off (logged once).
- *
- * Neither mod is needed to compile or run Mega Tools.
+ * Finds things other mods attach to a block, so their mod's tools are also auto-swap candidates:
+ * <ul>
+ *   <li>entities on the block whose types are listed under "attachments" in
+ *       {@code megatools-tool-aliases.json}, such as Logistics Network nodes;</li>
+ *   <li>Transfer Labels under the crosshair, read through reflection. This part disables itself, logging
+ *       once, if the mod's classes change.</li>
+ * </ul>
+ * Neither mod is a dependency.
  */
 public final class BlockAttachments
 {
     private static final String TRANSFER_LABELS = "transfer_labels";
 
-    // ---- Transfer Labels, looked up once (null = not installed, or the lookup failed) ----
+    // Transfer Labels methods, looked up once; null if not installed or the lookup failed.
     private static boolean labelsResolved;
-    private static Method labelsGetStorage;   // static LabelStorage LabelClientStorage.getStorage(ClientLevel)
-    private static Method labelsGetBlocksMap; // HashMap<BlockPos, LabelBlock> LabelStorage.getLabelBlocksMap()
-    private static Method labelsGetShape;     // AABB LabelBlock.collectShapes(Direction), null without a label
+    private static Method labelsGetStorage;
+    private static Method labelsGetBlocksMap;
+    private static Method labelsGetShape;     // null without a label
 
     private BlockAttachments() {}
 
-    /**
-     * Mod ids of what the player is looking at besides the block itself: entities attached to the
-     * targeted block, and a Transfer Label under the crosshair. Usually empty.
-     */
+    /** Returns the mod ids of entities attached to the targeted block and of a Transfer Label under the crosshair. */
     public static List<String> modsAt(ClientLevel level, Player player, BlockHitResult hit)
     {
         BlockPos pos = hit.getBlockPos();
@@ -59,8 +51,7 @@ public final class BlockAttachments
         Set<EntityType<?>> types = ToolAliases.attachmentEntities();
         if (!types.isEmpty())
         {
-            // Attached entities can be a little larger than the block they cover: search a bit wider
-            // and keep the ones whose centre is inside this block.
+            // Attached entities can be larger than the block; search wider and keep those centred in it.
             for (Entity entity : level.getEntities((Entity) null, new AABB(pos).inflate(0.5D),
                     e -> types.contains(e.getType()) && BlockPos.containing(e.getBoundingBox().getCenter()).equals(pos)))
                 mods = add(mods, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace());
@@ -82,10 +73,8 @@ public final class BlockAttachments
     }
 
     /**
-     * True if the crosshair is on a label, decided the way Transfer Labels itself decides it (its
-     * RayTraceUtils): a label is a thin plate over one whole face of a block, and it is "looked at" when
-     * the line of sight meets that plate before it meets the targeted block. Looking at another face of
-     * the labelled block, or at the block next to it, does not count.
+     * Returns whether the crosshair is on a Transfer Label, decided as the mod does: the line of sight meets a
+     * label plate before the targeted block.
      */
     private static boolean isLookingAtTransferLabel(ClientLevel level, Player player, BlockHitResult hit)
     {
@@ -99,16 +88,15 @@ public final class BlockAttachments
             if (storage == null || !(labelsGetBlocksMap.invoke(storage) instanceof Map<?, ?> blocks) || blocks.isEmpty())
                 return false;
 
-            // One ray for both distances. The hit result's own location comes from the last rendered
-            // frame and this runs in the tick: mixing the two is off by more than a plate is thick
-            // while the player moves, which made the result flicker.
+            // Use one ray for both distances: the hit result comes from the last rendered frame, which is off by more
+            // than a plate's thickness while moving.
             BlockPos pos = hit.getBlockPos();
             Vec3 eye = player.getEyePosition();
             Vec3 end = eye.add(player.getViewVector(1.0F).scale(player.blockInteractionRange() + 1.0D));
             BlockHitResult onBlock = level.getBlockState(pos).getShape(level, pos).clip(eye, end, pos);
             double blockDistance = onBlock == null ? Double.MAX_VALUE : eye.distanceTo(onBlock.getLocation());
 
-            // A plate in front of the hit face belongs to the targeted block or to the block touching that face.
+            // A plate in front of the hit face belongs to the targeted block or the block touching that face.
             if (labelHitBefore(blocks.get(pos), eye, end, blockDistance))
                 return true;
             for (Direction direction : Direction.values())
@@ -123,14 +111,14 @@ public final class BlockAttachments
         }
     }
 
-    /** True if the line of sight meets one of this LabelBlock's label plates closer than {@code blockDistance}. */
+    /** Returns whether the line of sight meets one of the block's label plates closer than {@code blockDistance}. */
     private static boolean labelHitBefore(Object labelBlock, Vec3 eye, Vec3 end, double blockDistance) throws ReflectiveOperationException
     {
         if (labelBlock == null)
             return false;
         for (Direction direction : Direction.values())
         {
-            // AABB of the label on that face in world coordinates, null if the face has no label
+            // the label's box on that face, or null
             if (labelsGetShape.invoke(labelBlock, direction) instanceof AABB plate)
             {
                 Optional<Vec3> point = plate.clip(eye, end);
@@ -153,7 +141,7 @@ public final class BlockAttachments
             Class<?> labelBlock = Class.forName("com.buuz135.transfer_labels.storage.LabelBlock");
             labelsGetBlocksMap = storage.getMethod("getLabelBlocksMap");
             labelsGetShape = labelBlock.getMethod("collectShapes", Direction.class);
-            labelsGetStorage = clientStorage.getMethod("getStorage", ClientLevel.class); // last: marks the lookup as complete
+            labelsGetStorage = clientStorage.getMethod("getStorage", ClientLevel.class); // set last: marks the lookup as complete
         }
         catch (ReflectiveOperationException | LinkageError e)
         {

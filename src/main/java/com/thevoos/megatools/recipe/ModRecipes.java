@@ -13,17 +13,14 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/**
- * Recipe serializers for the carry-over recipe types. They reuse vanilla's CRAFTING recipe type,
- * so they work in crafting tables, the 2x2 inventory grid and the Crafter.
- */
+/** Serializers of the carry-over recipes, which use the vanilla crafting recipe type. */
 public final class ModRecipes
 {
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, MegaTools.MODID);
 
-    // Typed as the vanilla recipe class they extend: ShapedRecipe / ShapelessRecipe#getSerializer must return
-    // a serializer of exactly that class. The codecs only ever read and write our own recipe objects.
+    // Typed as the vanilla base class, because ShapedRecipe and ShapelessRecipe#getSerializer must return a
+    // serializer of exactly that class. The codecs only handle the mod's own recipe objects.
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ShapedRecipe>> SHAPED_CARRY_OVER =
             SERIALIZERS.register("crafting_shaped_carry_over",
                     () -> serializer(CarryOverShapedRecipe.CODEC, CarryOverShapedRecipe.STREAM_CODEC));
@@ -32,7 +29,7 @@ public final class ModRecipes
             SERIALIZERS.register("crafting_shapeless_carry_over",
                     () -> serializer(CarryOverShapelessRecipe.CODEC, CarryOverShapelessRecipe.STREAM_CODEC));
 
-    /** A serializer for subclass S, typed as its vanilla base class B (see above). */
+    /** Creates a serializer for subclass S typed as its vanilla base class B. */
     @SuppressWarnings({"unchecked", "deprecation"})
     private static <B extends Recipe<?>, S extends B> RecipeSerializer<B> serializer(MapCodec<S> codec,
                                                                                      StreamCodec<RegistryFriendlyByteBuf, S> streamCodec)

@@ -31,15 +31,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The {@code /megatools} command tree.
- *
+ * Server commands, operator only:
  * <ul>
- *   <li>{@code /megatools kit} - admins only (permission level 3). Gives the running player every
- *       Mega Tools tool, 64 torches, a Fortune III book, a Silk Touch book, two Enchantment Plates and
- *       one of each vanilla diamond tool. Anything that doesn't fit in the inventory is dropped at
- *       the player's feet.</li>
- *   <li>{@code /megatools held_light [true|false]} - admins only, like kit. Shows or switches the held tool light
- *       (Config#HELD_LIGHT) for the whole server and saves it to the server's megatools-common.toml.</li>
+ *   <li>{@code /megatools kit}: gives the player every tool and the items to use them.</li>
+ *   <li>{@code /megatools held_light [true|false]}: shows or sets {@link Config#HELD_LIGHT} for the server.</li>
  * </ul>
  */
 public final class MegaToolsCommand
@@ -62,12 +57,11 @@ public final class MegaToolsCommand
                                     Config.HELD_LIGHT.save();
                                     boolean on = Config.HELD_LIGHT.get();
                                     MegaTools.LOGGER.info("Held tool light switched {} by {}", on ? "on" : "off", ctx.getSource().getTextName());
-                                    ctx.getSource().sendSuccess(() -> heldLightMessage(), true); // also told to other operators
+                                    ctx.getSource().sendSuccess(() -> heldLightMessage(), true); // broadcast to other operators
                                     return Command.SINGLE_SUCCESS;
                                 }))));
     }
 
-    /** The server's heldLight (light blocks around players holding a tool with torches), for every player. */
     private static int showHeldLight(CommandContext<CommandSourceStack> ctx)
     {
         ctx.getSource().sendSuccess(MegaToolsCommand::heldLightMessage, false);
@@ -89,7 +83,7 @@ public final class MegaToolsCommand
         List<ItemStack> kit = buildKit(player);
         for (ItemStack stack : kit)
         {
-            // add() shrinks the stack by whatever fit; drop the rest so nothing is lost
+            // add() shrinks the stack by what fit; drop the rest
             if (!player.getInventory().add(stack) && !stack.isEmpty())
                 player.drop(stack, false);
         }
@@ -103,7 +97,6 @@ public final class MegaToolsCommand
     {
         List<ItemStack> kit = new ArrayList<>();
 
-        // Mega Tools tools
         kit.add(new ItemStack(ModItems.STONE_PAXEL.get()));
         kit.add(new ItemStack(ModItems.IRON_PAXEL.get()));
         kit.add(new ItemStack(ModItems.DIAMOND_PAXEL.get()));
@@ -111,25 +104,21 @@ public final class MegaToolsCommand
         for (Item megaTool : ModItems.megaTools())
             kit.add(new ItemStack(megaTool));
 
-        // Support Tools (shears + brush + flint and steel), one per tool
         kit.add(new ItemStack(ModItems.SUPPORT_TOOL.get()));
         kit.add(new ItemStack(ModItems.SUPPORT_TOOL.get()));
         kit.add(new ItemStack(ModItems.SUPPORT_TOOL.get()));
         kit.add(new ItemStack(ModItems.SUPPORT_TOOL.get()));
         kit.add(new ItemStack(ModItems.SUPPORT_TOOL.get()));
 
-        // Light source for the tools' torch slot
         kit.add(new ItemStack(Items.TORCH, 64));
 
-        // Books to put on the plates in an anvil
         kit.add(enchantedBook(player, Enchantments.FORTUNE, 3));
         kit.add(enchantedBook(player, Enchantments.SILK_TOUCH, 1));
 
-        // Plates stack to 1, so two separate stacks
         kit.add(new ItemStack(ModItems.ENCHANTMENT_PLATE.get()));
         kit.add(new ItemStack(ModItems.ENCHANTMENT_PLATE.get()));
 
-        // The in-game guide book, only when GuideME is installed (built from its id: no dependency on GuideME)
+        // Built from its id so there is no compile dependency on GuideME.
         if (GuideCompat.isLoaded())
         {
             JsonObject guide = new JsonObject();
@@ -142,7 +131,6 @@ public final class MegaToolsCommand
                     .ifPresent(kit::add);
         }
 
-        // Vanilla diamond tools
         kit.add(new ItemStack(Items.DIAMOND_SWORD));
         kit.add(new ItemStack(Items.DIAMOND_PICKAXE));
         kit.add(new ItemStack(Items.DIAMOND_AXE));
@@ -152,7 +140,6 @@ public final class MegaToolsCommand
         return kit;
     }
 
-    /** Enchantments are data-driven in 1.21, so they are looked up from the server's registries. */
     private static ItemStack enchantedBook(ServerPlayer player, ResourceKey<Enchantment> key, int level)
     {
         Holder<Enchantment> enchantment = player.registryAccess()

@@ -19,15 +19,10 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
 
-
-/** Everything to do with Enchantment Plates. */
+/** Enchantment Plate logic: filling plates in an anvil and loading them onto tools. */
 public final class PlateHelper
 {
     private PlateHelper() {}
-
-    // =====================================================================================
-    //  Filling plates: Enchantment Plate (left) + Enchanted Book (right) in an anvil
-    // =====================================================================================
 
     public static void onAnvilUpdate(AnvilUpdateEvent event)
     {
@@ -37,30 +32,27 @@ public final class PlateHelper
             return;
 
         ItemEnchantments base = EnchantmentPlateItem.getStoredEnchantments(left);
-        // Only tool enchantments (sword, shovel, axe, pickaxe, hoe, shears, brush, flint and steel) go on a plate.
         ItemEnchantments added = EnchantmentPlateItem.onlyAllowed(
                 right.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY));
-        // No result: cancel, which empties the output. Vanilla's own anvil logic must never run for a plate:
-        // it adds the book to the plate's NORMAL enchantments and checks compatibility against those
-        // (always empty on a plate), so a Fortune book went onto a Silk Touch plate, or a book was used up
-        // for nothing (same level already on the plate).
+        // Vanilla's anvil logic must never handle a plate: it would check compatibility against the plate's empty
+        // normal enchantments. Cancelling empties the output.
         if (added.isEmpty())
         {
-            event.setCanceled(true); // e.g. a Protection book
+            event.setCanceled(true);
             return;
         }
 
         ItemEnchantments merged = merge(base, added);
         if (merged.equals(base))
         {
-            event.setCanceled(true); // nothing new: everything conflicted or is already at that level
+            event.setCanceled(true); // nothing new: conflicting or already at that level
             return;
         }
 
         ItemStack output = left.copy();
-        EnchantmentPlateItem.setStored(output, merged); // normal enchantments are included in 'merged'
+        EnchantmentPlateItem.setStored(output, merged);
 
-        // Our output replaces vanilla's, so apply the rename typed in the anvil ourselves.
+        // This output replaces vanilla's, so apply the typed name here.
         String name = event.getName();
         if (name != null)
         {
@@ -70,7 +62,7 @@ public final class PlateHelper
                 output.set(DataComponents.CUSTOM_NAME, Component.literal(name));
         }
 
-        // XP cost: one level per accepted enchantment level on the book, capped below "Too Expensive!".
+        // One level per accepted enchantment level, kept below "Too Expensive!".
         int cost = 1;
         for (Object2IntMap.Entry<Holder<Enchantment>> entry : added.entrySet())
             cost += Math.max(1, entry.getIntValue());
@@ -81,8 +73,8 @@ public final class PlateHelper
     }
 
     /**
-     * Anvil-style merge: same level -> level + 1 (up to max), otherwise the higher level wins.
-     * Enchantments incompatible with ones already on the plate (e.g. Silk Touch vs Fortune) are skipped.
+     * Merges like an anvil: equal levels go up by one, up to the enchantment's max level; otherwise the higher
+     * level wins, so levels above the max are kept. Enchantments incompatible with the plate's are skipped.
      */
     private static ItemEnchantments merge(ItemEnchantments base, ItemEnchantments added)
     {
@@ -105,27 +97,31 @@ public final class PlateHelper
                 continue;
 
             int current = result.getLevel(enchantment);
-            int newLevel = current == level
-                    ? Math.min(level + 1, enchantment.value().getMaxLevel())
+            int newLevel = current == level && level < enchantment.value().getMaxLevel()
+                    ? level + 1
                     : Math.max(current, level);
             result.set(enchantment, newLevel);
         }
         return result.toImmutable();
     }
 
-    // =====================================================================================
-    //  Shift + R: switch between primary and secondary plate
-    // =====================================================================================
-
     public static void switchPlate(ServerPlayer player)
     {
         ItemStack tool = player.getMainHandItem();
         if (!(tool.getItem() instanceof MultiToolItem multiTool) || !multiTool.getTier().hasEnchantPlates())
             return;
+        int target = ToolData.getSettings(tool).activePlate() == ToolData.PRIMARY ? ToolData.SECONDARY : ToolData.PRIMARY;
+        loadPlate(player, tool, target);
+    }
+
+    /** Loads the plate in slot {@code target} onto the tool. Returns false, with a message, if the slot is empty. */
+    public static boolean loadPlate(ServerPlayer player, ItemStack tool, int target)
+    {
+        if (!(tool.getItem() instanceof MultiToolItem multiTool) || !multiTool.getTier().hasEnchantPlates())
+            return false;
 
         ToolSettings settings = ToolData.getSettings(tool);
-        int target = settings.activePlate() == ToolData.PRIMARY ? ToolData.SECONDARY : ToolData.PRIMARY;
-        ToolData.syncLoadedPlate(tool); // the plate being unloaded keeps only what the tool still has
+        ToolData.syncLoadedPlate(tool); // the unloaded plate keeps only what the tool still has
         NonNullList<ItemStack> plates = ToolData.getPlates(tool);
         ItemStack plate = plates.get(target);
 
@@ -133,22 +129,20 @@ public final class PlateHelper
         {
             player.sendOverlayMessage(Component.translatable("message.megatools.plate_slot_empty",
                     Component.translatable(target == ToolData.PRIMARY ? "gui.megatools.primary" : "gui.megatools.secondary")));
-            return;
+            return false;
         }
 
         ToolData.setSettings(tool, settings.withActivePlate(target));
         ToolData.applyActivePlate(tool);
 
-        // Enchanting table sound + "Silk Touch Plate loaded" above the hotbar.
         player.level().playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0F, 1.0F);
         player.sendOverlayMessage(Component.translatable("message.megatools.plate_loaded", plateDisplayName(plate)));
+        return true;
     }
 
     /**
-     * The name shown in the "<name> loaded" message.
-     * Renamed plate  -> its full name, e.g. "Silk Touch Plate loaded".
-     * Unnamed plate  -> its enchantments, e.g. "Efficiency V, Unbreaking III loaded".
-     * Returned as a Component so translation happens on the client (works on dedicated servers).
+     * Returns the name for the "loaded" message: a renamed plate's name, otherwise its enchantments. A component,
+     * so it is translated on the client.
      */
     public static Component plateDisplayName(ItemStack plate)
     {

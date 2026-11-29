@@ -9,35 +9,30 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * The menu's ability toggles, also reachable by hotkey: one key binding per toggle (ModKeyMappings#TOGGLES,
- * unbound by default). The client sends ToggleAbilityPayload(bit) while a Mega Tools tool is in either hand;
- * the server flips the same ToolSettings bit as the menu button with that id (ToolMenu#clickMenuButton) on
- * that tool and says the new state above the hotbar.
- */
+/** Ability toggle hotkeys: each flips the same {@code ToolSettings} bit as the menu button with that id. */
 public final class AbilityToggles
 {
     /**
-     * Name of each toggle; index = ToolSettings bit = menu button id. Lang keys: gui.megatools.toggle.<name>
-     * (label), key.megatools.toggle.<name> (key binding).
+     * Toggle names, indexed by {@code ToolSettings} bit. Used for the lang keys {@code gui.megatools.toggle.<name>}
+     * and {@code key.megatools.toggle.<name>}.
      */
     public static final String[] NAMES = {"strip", "path", "till", "shear", "brush", "ignite", "delayed_break",
             "place_torch", "light", "break", "attack"};
 
-    /** Shear / Brush / Ignite only work while a Support Tool is in its slot. */
+    /** Toggles that need a Support Tool. */
     public static final int SUPPORT_FLAGS = ToolSettings.SHEAR | ToolSettings.BRUSH | ToolSettings.IGNITE;
-    /** Stored inverted, so fresh tools have them on. */
+    /** Toggles stored inverted, so they default to on. */
     private static final int INVERTED_FLAGS = ToolSettings.LIGHT_OFF | ToolSettings.BREAK_OFF | ToolSettings.ATTACK_OFF;
 
     private AbilityToggles() {}
 
-    /** Whether toggle {@code bit} is switched on (Light, Break and Attack are stored inverted). */
+    /** Returns whether toggle {@code bit} is on, accounting for inverted flags. */
     public static boolean isEnabled(ToolSettings settings, int bit)
     {
         return ((INVERTED_FLAGS & 1 << bit) != 0) != settings.has(1 << bit);
     }
 
-    /** The hand holding a Mega Tools tool (paxel or Mega Tool): the main hand first, then the off hand; null if neither. */
+    /** Returns the hand holding one of the mod's tools, main hand first, or null. */
     public static InteractionHand toolHand(Player player)
     {
         if (player.getMainHandItem().getItem() instanceof MultiToolItem)
@@ -47,7 +42,7 @@ public final class AbilityToggles
         return null;
     }
 
-    /** Server: a toggle hotkey was pressed. Flips that toggle on the held tool, like its menu button. */
+    /** Flips a toggle on the held tool and shows its new state. */
     public static void toggle(ServerPlayer player, int bit)
     {
         if (bit < 0 || bit >= NAMES.length)
@@ -70,7 +65,7 @@ public final class AbilityToggles
         }
 
         ToolSettings settings = ToolData.getSettings(tool).toggle(1 << bit);
-        ToolData.setSettings(tool, settings); // the changed tool is synced to the client with the inventory
+        ToolData.setSettings(tool, settings);
         boolean on = isEnabled(settings, bit);
         player.sendOverlayMessage(Component.translatable("message.megatools.toggled", name,
                 Component.translatable(on ? "gui.megatools.enabled" : "gui.megatools.disabled")

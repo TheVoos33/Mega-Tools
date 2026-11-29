@@ -15,13 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Optional JEI support: items can be dragged from JEI's item list onto the filter slots of the Swap
- * Rules GUI (and Shift-clicked there to add them as a filter).
- *
- * JEI finds this class through the @JeiPlugin annotation and only loads it when JEI is installed;
- * nothing else in Mega Tools refers to it, so the mod runs without JEI. Client only, like JEI's GUI.
- */
+/** Optional JEI integration: dragging or Shift-clicking items from JEI onto the Swap Rules filter slots. */
 @JeiPlugin
 public class MegaToolsJeiPlugin implements IModPlugin
 {
@@ -42,7 +36,7 @@ public class MegaToolsJeiPlugin implements IModPlugin
         @Override
         public <I> List<Target<I>> getTargetsTyped(SwapRulesScreen screen, ITypedIngredient<I> ingredient, boolean doStart)
         {
-            Optional<ItemStack> stack = ingredient.getItemStack(); // fluids etc. can't be filters
+            Optional<ItemStack> stack = ingredient.getItemStack(); // fluids can't be filters
             if (stack.isEmpty())
                 return List.of();
 
@@ -70,7 +64,7 @@ public class MegaToolsJeiPlugin implements IModPlugin
             return targets;
         }
 
-        /** Shift-click in JEI's list: add as a filter of the selected tool. */
+        /** Adds the Shift-clicked item as a filter of the selected tool. */
         @Override
         public <I> boolean quickMove(SwapRulesScreen screen, ITypedIngredient<I> ingredient)
         {

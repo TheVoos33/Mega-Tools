@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "witchery:suspicious_graveyard_dirt",
+      "required": false
+    }
+  ]
+}

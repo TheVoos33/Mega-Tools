@@ -9,38 +9,27 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 
 /**
- * Who may edit the "Tool Stats" (startup config) in the mod's config menu.
- *
- * Tool stats are baked into the items when the game starts, and each side (client / server) reads its
- * own config/megatools-startup.toml. So:
- *  - Only from inside a world the player hosts (singleplayer or open to LAN) with cheats on, or as an
- *    operator there (permission level 2). Without that, changing the stats would be a cheat.
- *  - Never while connected to a remote server: the server's own file decides there, and changing the
- *    client's file would only make the two disagree (wrong durability, ghost blocks while mining).
- *    Server operators edit the server's file instead. ToolStatsCheck warns about mismatches on join.
- *  - The main menu has no world, so no cheat permission either: locked there too.
- * Everything else in the config menu (e.g. the Mega Tool hold delay) works as before.
- *
- * The startup file's configVersion ("File format") is hidden from the menu; it stays in the file.
+ * Decides when the tool stats (startup config) can be edited in the config screen: only in a world the
+ * player hosts, with cheats or operator permission. Never on a remote server, whose own file decides; the
+ * client's file would only disagree with it. The file's {@code configVersion} is hidden from the screen.
  */
 public final class ToolStatsAccess
 {
     private ToolStatsAccess() {}
 
-    /** Section screen factory for NeoForge's ConfigurationScreen. */
+    /** Section screen factory for the config screen. */
     public static Screen section(ConfigurationScreen parent, ModConfig.Type type, ModConfig config, Component title)
     {
         Component reason = type == ModConfig.Type.STARTUP ? lockReason(Minecraft.getInstance()) : null;
         if (reason != null)
             return new AlertScreen(() -> Minecraft.getInstance().setScreen(parent),
                     Component.translatable("gui.megatools.tool_stats_locked.title"), reason);
-        // configVersion ("File format") stays in megatools-startup.toml, where StartupConfig#update uses it,
-        // but isn't shown in the menu, so nobody changes it by accident.
+        // configVersion is used by StartupConfig#update and isn't meant to be edited.
         return new ConfigurationScreen.ConfigurationSectionScreen(parent, type, config, title,
                 (context, key, element) -> "configVersion".equals(key) ? null : element);
     }
 
-    /** Why the tool stats can't be edited right now, or null if they can. */
+    /** Returns why the tool stats can't be edited now, or null if they can. */
     private static Component lockReason(Minecraft mc)
     {
         if (mc.level == null || mc.player == null)

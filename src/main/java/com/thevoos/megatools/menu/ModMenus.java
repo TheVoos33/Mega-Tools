@@ -8,7 +8,7 @@ import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Menu (container) types. IMenuTypeExtension.create lets the server send extra data (the tool's hotbar slot). */
+/** Menu type registry. */
 public final class ModMenus
 {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MegaTools.MODID);

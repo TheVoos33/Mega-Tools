@@ -7,9 +7,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * Client -> server: whether a shader pack is active on this client. While it is, the shader lights the
- * held tool itself (MultiToolItem#getLightEmission), so the server stops placing light blocks for this
- * player (ToolLightManager). Sent on join and whenever it changes.
+ * Client to server: whether a shader pack is active. While it is, the shader lights the held tool and the
+ * server places no light blocks for this player. Sent on join and on change.
  */
 public record ShaderLightPayload(boolean shaderActive) implements CustomPacketPayload
 {

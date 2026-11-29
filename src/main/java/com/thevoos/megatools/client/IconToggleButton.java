@@ -8,23 +8,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * A toggle of the icon menu (see ToolScreen): an 18x18 button, the size of a slot, showing an item
- * instead of a label.
- *
- *  - ON:  the icon as it is, in a green frame.
- *  - OFF: the icon dimmed and struck through, in a red frame. Shape and brightness carry the state too,
- *         so colour is never the only cue (colourblind friendly).
- *  - Not available (inactive, e.g. Shear without a Support Tool): greyed out, no frame colour.
- *
- * The button itself is vanilla's button sprite, so resource packs restyle it like every other button.
- * The name is the widget's message: never drawn, but read by the narrator.
+ * An 18x18 toggle of the icon menu, showing an item. On: green frame. Off: dimmed, struck through, red
+ * frame. Unavailable: greyed out. The name is only used by the narrator.
  */
 public class IconToggleButton extends Button
 {
     public static final int SIZE = 18;
     private static final int ON_COLOR = 0xFF40DC40;
     private static final int OFF_COLOR = 0xFFE03030;
-    /** Laid over the icon of a toggle that is off or not available. */
+    /** Overlay for an icon that is off or unavailable. */
     private static final int DIM = 0x80282828;
     private static final int HOVER = 0x40FFFFFF;
 
@@ -52,20 +44,17 @@ public class IconToggleButton extends Button
             g.outline(x, y, width, height, on ? ON_COLOR : OFF_COLOR);
         g.fakeItem(icon, x + 1, y + 1);
 
-        // Drawn after the item, so it lands above it (the GUI puts later overlapping elements on top).
+        // drawn after the item, so it lands on top
         if (!on || !active)
             g.fill(x + 1, y + 1, x + SIZE - 1, y + SIZE - 1, DIM);
         if (!on && active)
-            for (int i = 0; i < 12; i++) // struck through, top left to bottom right: across the way tools are drawn
+            for (int i = 0; i < 12; i++) // strike through from top left to bottom right
                 g.fill(x + 3 + i, y + 3 + i, x + 5 + i, y + 4 + i, OFF_COLOR);
         if (active && isHighlighted())
             g.fill(x + 1, y + 1, x + SIZE - 1, y + SIZE - 1, HOVER);
     }
 
-    /**
-     * Under the mouse, or reached with Tab. Not merely focused: a click also focuses the button, and the
-     * highlight would then stay on the last clicked button until another one is clicked.
-     */
+    /** Returns whether the mouse is over the button or it was reached with Tab; a click alone doesn't count. */
     private boolean isHighlighted()
     {
         return isHovered() || (isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard());

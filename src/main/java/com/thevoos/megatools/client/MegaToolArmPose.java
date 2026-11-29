@@ -18,30 +18,23 @@ import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 
 /**
- * Third-person pose for the Mega Tool (F5 view and other players): a simple prod.
- *
- * The tool stays held exactly as mega_tool.json's third-person display sets it (no turning).
- * Each block break or hit plays one jab: the arm reaches forward and pulls back. While a poke is
- * active (left click held or a jab playing), vanilla's arm swing is switched off so the arm doesn't
- * chop up and down during the hold delay.
- *
- * NeoForge adds this arm pose to the vanilla ArmPose enum through META-INF/enumextensions.json
- * (listed in neoforge.mods.toml). POKE_PARAMS holds the constructor arguments: not two-handed,
- * and the transformer below.
+ * Third-person arm pose of the Mega Tool: each block break or hit plays a jab forward. While a poke is
+ * active, vanilla's arm swing is suppressed. Added to the {@code ArmPose} enum through
+ * {@code META-INF/enumextensions.json}; {@code POKE_PARAMS} holds the constructor arguments.
  */
 public final class MegaToolArmPose
 {
-    /** How far the arm moves forward at the peak of a jab (model pixels). */
+    /** Forward arm offset at the peak of a jab, in model pixels. */
     private static final float THRUST_PIXELS = 3.0F;
-    /** How far the arm swings forward at the peak of a jab (radians, ~30 degrees). */
+    /** Forward arm rotation at the peak of a jab, in radians. */
     private static final float REACH_RADIANS = 0.5F;
 
     public static final EnumProxy<HumanoidModel.ArmPose> POKE_PARAMS = new EnumProxy<>(
             HumanoidModel.ArmPose.class, false, false, (IArmPoseTransformer) MegaToolArmPose::applyTransform);
 
     /**
-     * The poke state of the player being drawn. Models only see a render state (not the player), so the state
-     * is looked up while the render state is filled (see onRegisterRenderStateModifiers) and read back here.
+     * The poke state of the player being drawn. Models only see a render state, so the state is stored in it
+     * when it is filled and read back here.
      */
     private static final ContextKey<MegaToolPoke.State> POKE_STATE = new ContextKey<>(MegaTools.id("poke_state"));
 
@@ -52,7 +45,7 @@ public final class MegaToolArmPose
         return POKE_PARAMS.getValue();
     }
 
-    /** Mod bus (MegaToolsClient): every player holding a Mega Tool gets its poke state in its render state. */
+    /** Stores the poke state in the render state of every player holding a Mega Tool. */
     public static void onRegisterRenderStateModifiers(RegisterRenderStateModifiersEvent event)
     {
         event.registerAvatarEntityModifier(new AvatarRenderStateModifier()
@@ -65,7 +58,7 @@ public final class MegaToolArmPose
                     state = avatar == Minecraft.getInstance().player
                             ? MegaToolPoke.updateLocal(MegaToolClientExtensions.localWantsTilt())
                             : MegaToolPoke.updateRemote(avatar.getId());
-                renderState.setRenderData(POKE_STATE, state); // null clears last frame's state
+                renderState.setRenderData(POKE_STATE, state); // null clears the last frame's state
             }
         });
     }
@@ -78,12 +71,12 @@ public final class MegaToolArmPose
         float thrust = state == null ? 0.0F : state.thrust();
         boolean poking = state != null && (state.tilt() > 0.0F || thrust > 0.0F);
 
-        // Vanilla's ArmPose.ITEM (walking swing halved, arm slightly forward), plus the jab.
+        // Vanilla's ArmPose.ITEM plus the jab.
         part.xRot = part.xRot * 0.5F - (float) Math.PI / 10.0F - REACH_RADIANS * thrust;
         part.yRot = 0.0F;
         part.z -= THRUST_PIXELS * thrust; // model -Z is forward
 
         if (poking)
-            renderState.attackTime = 0.0F; // no vanilla swing on top of the prod (it is applied after the arm poses)
+            renderState.attackTime = 0.0F; // no vanilla swing on top of the jab; it is applied after the arm poses
     }
 }

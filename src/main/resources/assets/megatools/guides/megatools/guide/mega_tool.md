@@ -16,7 +16,7 @@ item_ids:
 * Breaks every block in one hit and is the right tool for every block, so everything drops.
 * **Delayed Break**: a short pause between blocks while you hold left click. A new click always breaks
   at once. Switch it off in the [tool menu](tool_menu.md).
-* Never wears out and doesn't burn.
+* Never wears out. When dropped it can't burn, blow up or be destroyed by cactus, but still despawns like any item.
 * Attack damage 28, attack speed 3.5, 36 slots of [tool storage](tool_storage.md).
 * Has every paxel ability.
 

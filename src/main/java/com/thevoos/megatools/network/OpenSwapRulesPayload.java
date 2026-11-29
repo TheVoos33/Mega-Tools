@@ -5,7 +5,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** Client -> server: the "Custom Rule" button of the tool GUI was clicked. Open the held tool's Swap Rules GUI. */
+/** Client to server: open the held tool's Swap Rules menu. */
 public record OpenSwapRulesPayload() implements CustomPacketPayload
 {
     public static final OpenSwapRulesPayload INSTANCE = new OpenSwapRulesPayload();

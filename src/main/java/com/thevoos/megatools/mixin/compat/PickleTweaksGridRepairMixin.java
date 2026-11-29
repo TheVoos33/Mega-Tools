@@ -9,14 +9,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * PickleTweaks' "Grid Repair" repairs any damaged tool in the crafting grid with its repair material (2 or 3
- * of them by default). It doesn't know Mega Tools' own repair recipes (each material repairs 1/8, see
- * recipe/ToolRepair), so with it installed a paxel was fully repaired with 2 ingots. This puts every Mega
- * Tools tool on its blacklist, as if the modpack had listed "megatools:*" in its config; repairing in an
- * anvil is not affected.
- *
- * Optional: in megatools.compat.mixins.json (not required), @Pseudo and require = 0, so without PickleTweaks,
- * or with a version that changed this method, nothing happens.
+ * Adds the mod's tools to PickleTweaks' Grid Repair blacklist, which would otherwise bypass the mod's own
+ * repair recipes. Optional mixin: does nothing without PickleTweaks or if its method changed.
  */
 @Pseudo
 @Mixin(targets = "com.blakebr0.pickletweaks.feature.crafting.GridRepairHelper", remap = false)

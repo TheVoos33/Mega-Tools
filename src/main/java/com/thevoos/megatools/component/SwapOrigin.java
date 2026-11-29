@@ -8,16 +8,10 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Attached to a tool that was pulled OUT of a Mega Tools tool's wrench storage by auto-swap (R key).
+ * Attached to a tool swapped out of a tool's storage. Holds the complete original tool and the storage slot
+ * the swapped-out tool came from, so swapping back restores both.
  *
- * tool - the complete Mega Tools tool (with its remaining storage, plates, settings) that was in hand
- * slot - the storage slot the swapped tool came from, so it goes back to the same place
- *
- * Keeping the original tool INSIDE the swapped tool means nothing can be lost: if the player drops
- * the swapped tool, dies, or stores it in a chest, the Mega Tools tool travels with it and pressing R
- * while holding it restores it. (Breakage is handled by ToolSwapper#onItemDestroyed.)
- *
- * Note: never mutate {@link #tool()} - always copy() it first, data components must be immutable.
+ * <p>{@link #tool()} must not be modified; copy it first.
  */
 public record SwapOrigin(ItemStack tool, int slot)
 {
@@ -31,8 +25,7 @@ public record SwapOrigin(ItemStack tool, int slot)
             ByteBufCodecs.VAR_INT, SwapOrigin::slot,
             SwapOrigin::new);
 
-    // ItemStack has identity equality, so equals/hashCode are overridden to compare contents.
-    // Component equality matters for stack merging and inventory syncing.
+    // ItemStack uses identity equality; compare contents instead.
     @Override
     public boolean equals(Object o)
     {

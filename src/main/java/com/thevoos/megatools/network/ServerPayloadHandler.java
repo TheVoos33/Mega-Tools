@@ -22,15 +22,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Server-side handling of the client packets. enqueueWork() makes sure game state is
- * only touched on the main server thread.
- */
+/** Server handlers of the client packets; game state is only changed on the server thread. */
 public final class ServerPayloadHandler
 {
     private ServerPayloadHandler() {}
 
-    /** Ctrl + R -> open the GUI of the held Mega Tools tool. */
+    /** Opens the held tool's menu. */
     public static void handleOpenGui(OpenToolGuiPayload payload, IPayloadContext context)
     {
         context.enqueueWork(() ->
@@ -41,27 +38,25 @@ public final class ServerPayloadHandler
             if (!(held.getItem() instanceof MultiToolItem))
                 return;
 
-            closeOpenMenuQuietly(player); // coming back from the Swap Rules GUI
+            closeOpenMenuQuietly(player); // when coming from the Swap Rules menu
             int toolSlot = player.getInventory().getSelectedSlot();
             player.openMenu(
                     new SimpleMenuProvider((containerId, inventory, p) -> new ToolMenu(containerId, inventory, toolSlot), held.getHoverName()),
-                    buf -> buf.writeVarInt(toolSlot)); // read by the client-side ToolMenu constructor
+                    buf -> buf.writeVarInt(toolSlot)); // read by ToolMenu#fromNetwork
         });
     }
 
     /**
-     * Closes the player's open menu on the server only. openMenu() would do it too, but it also tells the
-     * client to close its screen first: for a moment no screen is open, and the game moves the mouse
-     * pointer to the middle of the window. Switching between the tool GUI and the Swap Rules GUI should
-     * leave the pointer where it is, so the client just replaces one screen with the other.
+     * Closes the open menu on the server only. Letting {@code openMenu} close it would close the client screen
+     * first, which recenters the mouse pointer when switching between the two tool menus.
      */
     private static void closeOpenMenuQuietly(ServerPlayer player)
     {
         if (player.containerMenu != player.inventoryMenu)
-            player.doCloseContainer(); // returns an item on the cursor to the inventory
+            player.doCloseContainer(); // returns the cursor item to the inventory
     }
 
-    /** "Custom Rule" button of the tool GUI -> open the Swap Rules GUI of the held tool (replaces the tool GUI). */
+    /** Opens the held tool's Swap Rules menu in place of the tool menu. */
     public static void handleOpenSwapRules(OpenSwapRulesPayload payload, IPayloadContext context)
     {
         context.enqueueWork(() ->
@@ -72,7 +67,7 @@ public final class ServerPayloadHandler
             if (!(held.getItem() instanceof MultiToolItem multiTool) || !multiTool.getTier().hasAutoSwap())
                 return;
 
-            closeOpenMenuQuietly(player); // coming from the tool GUI
+            closeOpenMenuQuietly(player); // when coming from the tool menu
             int toolSlot = player.getInventory().getSelectedSlot();
             player.openMenu(
                     new SimpleMenuProvider((containerId, inventory, p) -> new SwapRulesMenu(containerId, inventory, toolSlot),
@@ -81,7 +76,7 @@ public final class ServerPayloadHandler
         });
     }
 
-    /** Swap Rules GUI -> store the new rules on the held tool. Synced back to the client with the item. */
+    /** Stores new swap rules on the held tool. */
     public static void handleSetSwapRules(SetSwapRulesPayload payload, IPayloadContext context)
     {
         context.enqueueWork(() ->
@@ -91,14 +86,11 @@ public final class ServerPayloadHandler
             ItemStack held = player.getMainHandItem();
             if (!(held.getItem() instanceof MultiToolItem multiTool) || !multiTool.getTier().hasAutoSwap())
                 return;
-            ToolData.setSwapRules(held, payload.rules().sanitized()); // never trust sizes from the client
+            ToolData.setSwapRules(held, payload.rules().sanitized());
         });
     }
 
-    /**
-     * Default rules of the player's own config file for the held tool: remember them on the tool and add
-     * the ones it hasn't received before as ordinary rules (see ApplyDefaultRulesPayload).
-     */
+    /** Records the default rules on the held tool and adds the ones it hasn't received yet. */
     public static void handleApplyDefaultRules(ApplyDefaultRulesPayload payload, IPayloadContext context)
     {
         context.enqueueWork(() ->
@@ -115,13 +107,13 @@ public final class ServerPayloadHandler
                 if (applied.size() < SwapRules.MAX_APPLIED && applied.add(rule))
                     anyNew = true;
             if (!anyNew)
-                return; // sent twice, or the list is full: never add a default a second time
+                return; // nothing new: a default is never added twice
             ToolData.setAppliedDefaults(held, new SwapRules(List.copyOf(applied)));
             ToolData.setSwapRules(held, ToolData.getSwapRules(held).withAll(payload.add()));
         });
     }
 
-    /** The client's shader pack lights the held tool itself: stop/resume placing light blocks for this player. */
+    /** Stops or resumes light blocks for a player whose shader pack lights the held tool. */
     public static void handleShaderLight(ShaderLightPayload payload, IPayloadContext context)
     {
         context.enqueueWork(() ->
@@ -131,7 +123,7 @@ public final class ServerPayloadHandler
         });
     }
 
-    /** Shift + R -> switch primary/secondary enchantment plate. */
+    /** Switches between the primary and secondary plate. */
     public static void handleSwitchPlate(SwitchPlatePayload payload, IPayloadContext context)
     {
         context.enqueueWork(() ->
@@ -141,7 +133,7 @@ public final class ServerPayloadHandler
         });
     }
 
-    /** A toggle key -> switch that ability toggle of the held Mega Tools tool on or off. */
+    /** Flips an ability toggle on the held tool. */
     public static void handleToggleAbility(ToggleAbilityPayload payload, IPayloadContext context)
     {
         context.enqueueWork(() ->
@@ -151,7 +143,7 @@ public final class ServerPayloadHandler
         });
     }
 
-    /** R -> swap to the pre-selected stored tool, or back to the Mega Tools tool. */
+    /** Swaps to a stored tool or back. */
     public static void handleSwapTool(SwapToolPayload payload, IPayloadContext context)
     {
         context.enqueueWork(() ->
@@ -161,7 +153,7 @@ public final class ServerPayloadHandler
         });
     }
 
-    /** Title edited in the GUI -> rename the held tool (blank or default name removes the custom name). */
+    /** Renames the held tool; a blank or default name removes the custom name. */
     public static void handleRename(RenameToolPayload payload, IPayloadContext context)
     {
         context.enqueueWork(() ->
@@ -172,7 +164,7 @@ public final class ServerPayloadHandler
             if (!(held.getItem() instanceof MultiToolItem))
                 return;
 
-            String name = StringUtil.filterText(payload.name()).trim();   // strips illegal characters
+            String name = StringUtil.filterText(payload.name()).trim();
             if (name.length() > RenameToolPayload.MAX_LENGTH)
                 name = name.substring(0, RenameToolPayload.MAX_LENGTH);
 
@@ -184,7 +176,7 @@ public final class ServerPayloadHandler
         });
     }
 
-    /** The client's Mega Tool is breaking a block right now (see MegaToolMining). */
+    /** Grants the Mega Tool break the client announced. */
     public static void handleMegaToolBreak(MegaToolBreakPayload payload, IPayloadContext context)
     {
         context.enqueueWork(() ->

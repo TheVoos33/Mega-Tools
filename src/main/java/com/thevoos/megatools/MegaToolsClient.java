@@ -5,6 +5,7 @@ import com.thevoos.megatools.client.DynamicLightsCompat;
 import com.thevoos.megatools.client.AllthemodiumGuide;
 import com.thevoos.megatools.client.ClientCommands;
 import com.thevoos.megatools.client.FlatTextures;
+import com.thevoos.megatools.client.PlateIndicator;
 import com.thevoos.megatools.client.MegaToolArmPose;
 import com.thevoos.megatools.client.MegaToolClientExtensions;
 import com.thevoos.megatools.client.ModKeyMappings;
@@ -22,56 +23,43 @@ import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 
-/**
- * Client-only entry point. This class is never loaded on a dedicated server, so it is
- * safe to reference rendering / input classes from here.
- *
- * Listeners are added explicitly (instead of with @EventBusSubscriber) so it is always clear
- * which bus each event belongs to.
- */
+/** Client entry point: registers key bindings, screens, overlays, render extensions and client listeners. */
 @Mod(value = MegaTools.MODID, dist = Dist.CLIENT)
 public class MegaToolsClient
 {
     public MegaToolsClient(IEventBus modEventBus, ModContainer container)
     {
-        // Lets the common mining code ask "is the attack button held?" (see MegaToolMining), so only
-        // real mining plays the Mega Tool animation / advances its hold delay.
         MegaToolMining.setClientAttackDownSupplier(() ->
         {
             Minecraft mc = Minecraft.getInstance();
             return mc.options != null && mc.screen == null && mc.options.keyAttack.isDown();
         });
 
-        // Dynamic lights mods light a held tool themselves (then no light blocks are placed for this player).
-        // Registered this early so the mods have it before they first collect their light sources.
+        // Registered early so dynamic lights mods find it before collecting their light sources.
         DynamicLightsCompat.init();
 
-        // Tool GUI: size the toggle buttons to their labels with the client font (see GuiLayout).
         ToolMenu.setClientLayoutFactory(ToolScreen::createLayout);
 
-        // Mods screen > Mega Tools > Config  (NeoForge's auto-generated config screen). The Tool Stats
-        // section needs cheats / operator in a hosted world (see ToolStatsAccess).
         container.registerExtensionPoint(IConfigScreenFactory.class,
                 (mod, parent) -> new ConfigurationScreen(mod, parent, ToolStatsAccess::section));
 
-        // ---- Mod bus: one-time client registration -------------------------------------------
-        modEventBus.addListener(ModKeyMappings::onRegisterKeyMappings);                 // Ctrl+R / Shift+R / R
-        modEventBus.addListener(ClientEvents::onRegisterScreens);                       // ToolMenu -> ToolScreen
-        modEventBus.addListener(ToolHudOverlay::onRegisterGuiLayers);                   // auto-swap icon near hotbar
-        modEventBus.addListener(MegaToolClientExtensions::onRegisterClientExtensions);  // "prodding" animation
-        modEventBus.addListener(AllthemodiumGuide::onAddPackFinders);                   // guide page, only with Allthemodium
-        modEventBus.addListener(FlatTextures::onAddPackFinders);                        // built-in flat textures pack
-        modEventBus.addListener(MegaToolArmPose::onRegisterRenderStateModifiers);       // third-person prod: poke state per player
+        modEventBus.addListener(ModKeyMappings::onRegisterKeyMappings);
+        modEventBus.addListener(ClientEvents::onRegisterScreens);
+        modEventBus.addListener(ToolHudOverlay::onRegisterGuiLayers);
+        modEventBus.addListener(MegaToolClientExtensions::onRegisterClientExtensions);
+        modEventBus.addListener(AllthemodiumGuide::onAddPackFinders);
+        modEventBus.addListener(FlatTextures::onAddPackFinders);
+        modEventBus.addListener(PlateIndicator::onRegisterItemDecorations);
+        modEventBus.addListener(MegaToolArmPose::onRegisterRenderStateModifiers);
 
-        // ---- Game bus: per-tick / per-input client logic -------------------------------------
-        NeoForge.EVENT_BUS.addListener(ClientEvents::onClientTickPre);   // marks "inside the game tick"
+        NeoForge.EVENT_BUS.addListener(ClientEvents::onClientTickPre);
         NeoForge.EVENT_BUS.addListener(ClientEvents::onClientTick);
-        NeoForge.EVENT_BUS.addListener(ClientCommands::onRegisterClientCommands); // /megatools animation, menu...
+        NeoForge.EVENT_BUS.addListener(ClientCommands::onRegisterClientCommands);
         NeoForge.EVENT_BUS.addListener(ClientEvents::onMouseButton);
-        NeoForge.EVENT_BUS.addListener(ClientEvents::onInteractionKey); // Mega Tool right-click swing
-        NeoForge.EVENT_BUS.addListener(ClientEvents::onMouseScroll);   // Shift + scroll between pre-selected tools
+        NeoForge.EVENT_BUS.addListener(ClientEvents::onInteractionKey);
+        NeoForge.EVENT_BUS.addListener(ClientEvents::onMouseScroll);
         NeoForge.EVENT_BUS.addListener(ClientEvents::onItemTooltip);
-        NeoForge.EVENT_BUS.addListener(ClientEvents::onLoggingIn);     // reload tool aliases
-        NeoForge.EVENT_BUS.addListener(ClientEvents::onAttackEntity);  // Mega Tool poke on hits
+        NeoForge.EVENT_BUS.addListener(ClientEvents::onLoggingIn);
+        NeoForge.EVENT_BUS.addListener(ClientEvents::onAttackEntity);
     }
 }

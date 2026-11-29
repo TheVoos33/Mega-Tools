@@ -6,11 +6,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/**
- * Client -> server: the Swap Rules GUI changed the held tool's rules (a filter was set, switched or
- * removed, or copied rules were pasted). Carries the complete new rule list; the server cleans it up
- * (limits, duplicates) and stores it on the held tool.
- */
+/** Client to server: the complete new rule list of the held tool. The server sanitizes it before storing. */
 public record SetSwapRulesPayload(SwapRules rules) implements CustomPacketPayload
 {
     public static final CustomPacketPayload.Type<SetSwapRulesPayload> TYPE = new CustomPacketPayload.Type<>(MegaTools.id("set_swap_rules"));
