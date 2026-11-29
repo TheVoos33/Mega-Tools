@@ -13,19 +13,12 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Which blocks the tools light like TNT (Support Tool + Ignite toggle, right click).
- *
- * Vanilla TNT and modded TNT (Applied Energistics 2's Tiny TNT and the like) only react to the real flint and
- * steel item, so the tool lights them itself: it calls the block's onCaughtFire and removes the block, exactly
- * what flint and steel (and fire spreading onto the block) does.
- *
- * A block counts as TNT when it is a TntBlock or overrides Forge's onCaughtFire (IForgeBlock), the hook
- * fire uses to set off explosives. Its default does nothing, so a block that overrides it wants to react to
- * fire. No list of mods is needed: every explosive that fire can set off is lit by the tool too.
+ * Detects TNT-like blocks, which only react to the real flint and steel item. A block counts if it is a
+ * {@code TntBlock} or overrides {@code IForgeBlock#onCaughtFire}, the hook fire uses to set off explosives.
  */
 public final class Ignitables
 {
-    /** Per block class: does it override onCaughtFire? Looked up once per class. */
+    /** Per block class: whether it overrides onCaughtFire. */
     private static final Map<Class<?>, Boolean> CACHE = new ConcurrentHashMap<>();
 
     private Ignitables() {}
@@ -42,7 +35,7 @@ public final class Ignitables
         {
             Class<?> declaring = blockClass.getMethod("onCaughtFire", BlockState.class, Level.class, BlockPos.class,
                     Direction.class, LivingEntity.class).getDeclaringClass();
-            // The default lives in the interface (IForgeBlock); any class that declares it overrides it.
+            // The default is in the interface; any class declaring the method overrides it.
             return !declaring.isInterface();
         }
         catch (NoSuchMethodException | SecurityException e)

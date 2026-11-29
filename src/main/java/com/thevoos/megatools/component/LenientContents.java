@@ -14,13 +14,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Saved format of the item slots on a tool (tool storage, plates, Support Tool): exactly vanilla's
- * ItemContainerContents format, but READ slot by slot.
- *
- * Vanilla reads the list as a whole, so one item that can't be read (its mod was removed from the
- * modpack) makes the whole component fail, and a failed component can take the tool and everything else
- * stored in it along. Tool storage is made for other mods' tools, so here such an item is skipped (and
- * logged) and the rest loads normally.
+ * Codec for a tool's item slots in vanilla's {@code ItemContainerContents} format, decoded slot by slot so
+ * an unreadable item (for example from a removed mod) is skipped and logged instead of failing the whole
+ * component.
  */
 public final class LenientContents
 {

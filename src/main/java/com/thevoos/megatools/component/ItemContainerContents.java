@@ -10,15 +10,14 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * The contents of a small container stored on a tool (storage, plates, Support Tool, legacy light slot).
- * Minecraft 1.20.1 has no item container component, so this is a small immutable stand-in for the one in
- * 1.21 (same name and methods), saved in the tool's NBT through ModComponent.
+ * Immutable contents of a small container stored on a tool. A stand-in for the 1.21 component of the same
+ * name, saved in the tool's NBT through {@code ModComponent}.
  */
 public final class ItemContainerContents
 {
     public static final ItemContainerContents EMPTY = new ItemContainerContents(List.of());
 
-    /** One filled slot, as saved: {slot: 3, item: {id: ..., Count: ..., tag: ...}}. */
+    /** One filled slot as saved. */
     private record Slot(int slot, ItemStack item)
     {
         static final Codec<Slot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -27,10 +26,10 @@ public final class ItemContainerContents
         ).apply(instance, Slot::new));
     }
 
-    /** Strict format (LenientContents reads it more forgivingly). */
+    /** Strict format; {@code LenientContents} reads it more leniently. */
     public static final Codec<ItemContainerContents> CODEC = Slot.CODEC.listOf().xmap(ItemContainerContents::fromSlots, ItemContainerContents::asSlots);
 
-    /** Every slot up to the last filled one; empty slots are ItemStack.EMPTY. Never modified. */
+    /** Every slot up to the last filled one; empty slots are EMPTY. Never modified. */
     private final List<ItemStack> items;
 
     private ItemContainerContents(List<ItemStack> items)
@@ -38,7 +37,7 @@ public final class ItemContainerContents
         this.items = items;
     }
 
-    /** Copies the stacks, so later changes to them don't change this. Trailing empty slots are dropped. */
+    /** Returns contents holding copies of the stacks, without trailing empty slots. */
     public static ItemContainerContents fromItems(List<ItemStack> stacks)
     {
         int size = stacks.size();
@@ -73,14 +72,14 @@ public final class ItemContainerContents
         return slots;
     }
 
-    /** Copies of the stored stacks into {@code destination} (as many slots as it has). */
+    /** Copies the stored stacks into {@code destination}, up to its size. */
     public void copyInto(NonNullList<ItemStack> destination)
     {
         for (int i = 0; i < destination.size(); i++)
             destination.set(i, i < items.size() ? items.get(i).copy() : ItemStack.EMPTY);
     }
 
-    /** The filled slots, NOT copied: read only. */
+    /** Returns the filled slots without copying; read only. */
     public Iterable<ItemStack> nonEmptyItems()
     {
         return () -> items.stream().filter(stack -> !stack.isEmpty()).iterator();

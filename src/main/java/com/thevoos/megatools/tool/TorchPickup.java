@@ -18,19 +18,15 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Torches the player picks up go straight into the torch slot of a tool (every paxel and Mega Tool tier) that
- * already holds that kind of torch, instead of the inventory. Only what doesn't fit (the slot holds up to
- * StoredTorches.MAX) goes to the inventory. A tool with an empty torch slot is left alone: then torches are
- * picked up as usual.
- *
- * Which tool: the one in the main hand, then the off hand, then the inventory from the first slot.
- * While the player has a tool GUI open nothing is redirected (that GUI holds its own copy of the torch slot).
+ * Puts picked-up torches into the torch slot of a tool that already holds that torch type, instead of the
+ * inventory. Tools are filled in order: main hand, off hand, then inventory. Nothing is redirected while a
+ * tool menu is open, since it holds its own copy of the torch slot.
  */
 public final class TorchPickup
 {
     private TorchPickup() {}
 
-    /** Forge bus, server: fired when a player touches an item on the ground, before vanilla picks it up. */
+    /** Redirects a torch pickup before vanilla handles it. */
     public static void onItemPickup(EntityItemPickupEvent event)
     {
         Player player = event.getEntity();
@@ -39,7 +35,7 @@ public final class TorchPickup
         if (player.level().isClientSide() || event.isCanceled() || event.getResult() == Event.Result.ALLOW
                 || !LightSources.isTorch(stack) || player.containerMenu instanceof ToolMenu)
             return;
-        // The same conditions vanilla checks before picking up (the pickup delay is checked before the event).
+        // The same conditions vanilla checks; the pickup delay is checked before the event.
         UUID target = ((ItemEntityAccessor) entity).megatools$getTarget();
         if (entity.hasPickUpDelay() || (target != null && !target.equals(player.getUUID())))
             return;
@@ -61,7 +57,7 @@ public final class TorchPickup
         if (taken == 0)
             return;
 
-        // Like vanilla: pickup animation + sound for nearby players, statistics.
+        // pickup animation, sound and statistics like vanilla
         player.take(entity, taken);
         player.awardStat(Stats.ITEM_PICKED_UP.get(item), taken);
         if (stack.isEmpty())
@@ -69,12 +65,12 @@ public final class TorchPickup
             entity.discard();
             stack.setCount(taken);
             player.onItemPickup(entity);
-            event.setCanceled(true); // nothing left for vanilla to pick up
+            event.setCanceled(true);
         }
-        // else: vanilla puts the rest into the inventory as usual
+        // otherwise vanilla picks up the rest
     }
 
-    /** Tools whose torch slot holds this kind of torch and isn't full, in pickup order. */
+    /** Returns the tools whose torch slot holds this torch type and isn't full, in pickup order. */
     private static List<ItemStack> toolsWithTorches(Inventory inventory, ItemStack torch)
     {
         List<ItemStack> tools = new ArrayList<>();

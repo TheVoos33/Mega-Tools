@@ -2,7 +2,7 @@ package com.thevoos.megatools.network;
 
 import net.minecraft.network.FriendlyByteBuf;
 
-/** Client -> server: Ctrl + R was pressed while holding a Mega Tools tool. Open its GUI. */
+/** Client to server: open the held tool's menu. */
 public record OpenToolGuiPayload() implements Payload
 {
     public static final OpenToolGuiPayload INSTANCE = new OpenToolGuiPayload();
@@ -10,6 +10,5 @@ public record OpenToolGuiPayload() implements Payload
     @Override
     public void write(FriendlyByteBuf buf)
     {
-        // no data
     }
 }

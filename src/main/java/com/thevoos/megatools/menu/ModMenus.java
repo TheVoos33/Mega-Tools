@@ -8,7 +8,7 @@ import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.registries.RegistryObject;
 import net.minecraftforge.registries.DeferredRegister;
 
-/** Menu (container) types. IForgeMenuType.create lets the server send extra data (the tool's hotbar slot). */
+/** Menu type registry. */
 public final class ModMenus
 {
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MegaTools.MODID);

@@ -6,7 +6,7 @@ import net.minecraft.world.inventory.ResultContainer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/** The input and result slots of the smithing table (and anvil) menu, for SmithingMenuMixin. */
+/** Accessor for the input and result containers of item combiner menus (anvil, smithing table). */
 @Mixin(ItemCombinerMenu.class)
 public interface ItemCombinerMenuAccessor
 {

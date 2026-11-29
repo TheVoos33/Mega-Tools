@@ -2,7 +2,7 @@ package com.thevoos.megatools.network;
 
 import net.minecraft.network.FriendlyByteBuf;
 
-/** Client -> server: a toggle hotkey was pressed. {@code bit} = ToolSettings bit = menu button id (see AbilityToggles). */
+/** Client to server: flip the ability toggle with this {@code ToolSettings} bit on the held tool. */
 public record ToggleAbilityPayload(int bit) implements Payload
 {
     @Override

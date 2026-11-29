@@ -7,10 +7,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/**
- * Recipe serializers for the carry-over recipe types. They reuse vanilla's CRAFTING recipe type,
- * so they work in crafting tables and the 2x2 inventory grid.
- */
+/** Serializers of the carry-over recipes, which use the vanilla crafting recipe type. */
 public final class ModRecipes
 {
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =

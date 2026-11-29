@@ -11,19 +11,15 @@ import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.Level;
 
 /**
- * A normal shaped recipe (same JSON as minecraft:crafting_shaped) that carries a Mega Tools
- * tool's settings, storage, plates and name over to the result. JSON type:
- * "megatools:crafting_shaped_carry_over".
- *
- * Because it IS a ShapedRecipe, the recipe book, auto-placement and recipe viewers treat it
- * like any vanilla recipe. Only matches() and assemble() are extended.
+ * Shaped recipe ({@code megatools:crafting_shaped_carry_over}) that carries the tool ingredient's contents
+ * and settings over to the result. Same JSON as {@code minecraft:crafting_shaped}.
  */
 public class CarryOverShapedRecipe extends ShapedRecipe implements PreservesToolData
 {
-    // Kept here because ShapedRecipe#getResultItem needs registry access.
+    // ShapedRecipe#getResultItem needs registry access.
     private final ItemStack carryResult;
 
-    /** Copies a vanilla shaped recipe (parsed by vanilla's serializer) into a carry-over recipe. */
+    /** Creates a carry-over recipe from a parsed vanilla shaped recipe. */
     public CarryOverShapedRecipe(ShapedRecipe parsed)
     {
         super(parsed.getId(), parsed.getGroup(), parsed.category(), parsed.getWidth(), parsed.getHeight(),
@@ -31,14 +27,14 @@ public class CarryOverShapedRecipe extends ShapedRecipe implements PreservesTool
         this.carryResult = parsed.getResultItem(RegistryAccess.EMPTY);
     }
 
-    /** Vanilla shape match AND the tool's contents fit in the result (never deletes items). */
+    /** Matches only if the tool's contents fit in the result. */
     @Override
     public boolean matches(CraftingContainer input, Level level)
     {
         return super.matches(input, level) && ToolCarryOver.canCarryOver(input, carryResult);
     }
 
-    /** Vanilla result, then the tool data is copied onto it. */
+    /** Copies the tool's data onto the result. */
     @Override
     public ItemStack assemble(CraftingContainer input, RegistryAccess registries)
     {
@@ -53,7 +49,7 @@ public class CarryOverShapedRecipe extends ShapedRecipe implements PreservesTool
         return ModRecipes.SHAPED_CARRY_OVER.get();
     }
 
-    /** JSON and network format: identical to minecraft:crafting_shaped (vanilla's serializer does the work). */
+    /** Serializer with the same JSON and network format as {@code minecraft:crafting_shaped}. */
     public static class Serializer implements RecipeSerializer<CarryOverShapedRecipe>
     {
         @Override

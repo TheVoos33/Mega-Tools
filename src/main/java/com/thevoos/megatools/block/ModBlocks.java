@@ -9,18 +9,18 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.RegistryObject;
 import net.minecraftforge.registries.DeferredRegister;
 
-/** Blocks. Only the invisible tool light, which deliberately has no item. */
+/** Block registry. */
 public final class ModBlocks
 {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MegaTools.MODID);
 
     public static final RegistryObject<ToolLightBlock> TOOL_LIGHT = BLOCKS.register("tool_light",
             () -> new ToolLightBlock(BlockBehaviour.Properties.of()
-                    .replaceable()                                   // anything can be placed into it
+                    .replaceable()
                     .noCollission()
-                    .noOcclusion()                                   // never hides neighbouring faces
+                    .noOcclusion()
                     .noLootTable()
-                    .strength(-1.0F, 3600000.8F)                     // can't be mined (it can't be targeted anyway)
+                    .strength(-1.0F, 3600000.8F)                     // unbreakable
                     .pushReaction(PushReaction.DESTROY)
                     .isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false)

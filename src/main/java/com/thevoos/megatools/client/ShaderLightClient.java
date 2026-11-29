@@ -9,12 +9,8 @@ import com.thevoos.megatools.network.ModPackets;
 import java.lang.reflect.Method;
 
 /**
- * Tells the server whether something on this client lights the held tool by itself, so it can stop
- * placing light blocks for this player: an active shader pack (Iris / Oculus), whose handheld light
- * does the job (see MultiToolItem#getLightEmission), or a dynamic lights mod (see DynamicLightsCompat).
- *
- * Iris is optional, so its API (IrisApi.getInstance().isShaderPackInUse()) is called by reflection:
- * without Iris this is simply always "no shader". Checked once a second; sent only when it changes.
+ * Tells the server whether a shader pack (through the optional Iris API) or a dynamic lights mod lights the
+ * held tool, so it stops placing light blocks. Checked once a second and sent on change.
  */
 public final class ShaderLightClient
 {
@@ -24,19 +20,19 @@ public final class ShaderLightClient
     private static Object irisApi;
     private static Method isShaderPackInUse;
 
-    private static Boolean lastSent; // null = nothing sent on this connection yet
+    private static Boolean lastSent; // null until sent on this connection
     private static int cooldown;
 
     private ShaderLightClient() {}
 
-    /** New connection: send the current state again. */
+    /** Sends the state again on the next check; called on a new connection. */
     public static void reset()
     {
         lastSent = null;
         cooldown = 0;
     }
 
-    /** Client tick. */
+    /** Checks the state; called every client tick. */
     public static void tick(Minecraft mc)
     {
         if (mc.player == null || mc.getConnection() == null || --cooldown > 0)

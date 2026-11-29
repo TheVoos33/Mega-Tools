@@ -11,23 +11,14 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.TorchBlock;
 
-/**
- * The tool's light slot holds torches: any torch, vanilla or modded (see isTorch). While a tool with
- * torches inside is held and its light is switched on, ToolLightManager lights the area at full brightness (15), whichever
- * torch it is, and shaders get the same level through MultiToolItem#getLightEmission.
- *
- * These checks run every server tick for every player and every frame for shaders, so they read the
- * torch component directly instead of copying the stored torch stack.
- */
+/** Torch slot checks. Called every tick and frame, so they read the torch component without copying. */
 public final class LightSources
 {
     private LightSources() {}
 
     /**
-     * Any torch: the item tag #megatools:torches (for torches that fit none of the checks below), every item
-     * that places a torch block (torch, soul torch, redstone torch and modded torches built on the vanilla
-     * torch block), and every block item whose id is "torch" or ends with "_torch" (modded torches with
-     * their own block class).
+     * Returns whether the item counts as a torch: it is in {@code #megatools:torches}, places a
+     * {@code BaseTorchBlock}, or is a block item with the id "torch" or ending in "_torch".
      */
     public static boolean isTorch(ItemStack stack)
     {
@@ -43,7 +34,7 @@ public final class LightSources
         return path.equals("torch") || path.endsWith("_torch");
     }
 
-    /** A Mega Tools tool with torches in its torch slot and its light switched on (GUI button under the slot). */
+    /** Returns whether the stack is one of the mod's tools with torches and its light on. */
     public static boolean givesLight(ItemStack stack)
     {
         if (!(stack.getItem() instanceof MultiToolItem))
@@ -52,7 +43,7 @@ public final class LightSources
         return torches != null && isTorch(torches.type()) && !ToolData.hasFlag(stack, ToolSettings.LIGHT_OFF);
     }
 
-    /** Holding a lit Mega Tools tool in either hand ("like a torch"). */
+    /** Returns whether the player holds a lit tool in either hand. */
     public static boolean isHoldingLight(Player player)
     {
         return givesLight(player.getMainHandItem()) || givesLight(player.getOffhandItem());

@@ -4,7 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.network.PacketDistributor;
 
-/** Sending packets (same calls as NeoForge's PacketDistributor, on the Mega Tools channel). */
+/** Sends the mod's packets. */
 public final class ModPackets
 {
     private ModPackets() {}

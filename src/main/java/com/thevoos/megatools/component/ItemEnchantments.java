@@ -14,9 +14,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.util.Set;
 
 /**
- * An immutable set of enchantments with levels. Minecraft 1.20.1 keeps enchantments as NBT lists
- * ("Enchantments" for normal ones, "StoredEnchantments" for books and plates); this is a small stand-in
- * for the 1.21 class of the same name, with readers and writers for both lists.
+ * An immutable set of enchantments with levels. A stand-in for the 1.21 class of the same name, reading and
+ * writing the NBT lists "Enchantments" and "StoredEnchantments".
  */
 public final class ItemEnchantments
 {
@@ -32,27 +31,25 @@ public final class ItemEnchantments
         this.levels = levels;
     }
 
-    // ---- reading and writing item stacks ----
-
-    /** The normal (active) enchantments of a stack. */
+    /** Returns the normal enchantments of a stack. */
     public static ItemEnchantments of(ItemStack stack)
     {
         return read(stack, NORMAL);
     }
 
-    /** The stored enchantments of a book or plate. */
+    /** Returns the stored enchantments of a book or plate. */
     public static ItemEnchantments stored(ItemStack stack)
     {
         return read(stack, STORED);
     }
 
-    /** Replaces the normal enchantments of a stack (removes the list when empty). */
+    /** Replaces the normal enchantments of a stack, removing the list when empty. */
     public static void setOn(ItemStack stack, ItemEnchantments enchantments)
     {
         write(stack, NORMAL, enchantments);
     }
 
-    /** Replaces the stored enchantments of a book or plate (removes the list when empty). */
+    /** Replaces the stored enchantments of a book or plate, removing the list when empty. */
     public static void setStoredOn(ItemStack stack, ItemEnchantments enchantments)
     {
         write(stack, STORED, enchantments);
@@ -91,8 +88,6 @@ public final class ItemEnchantments
         stack.getOrCreateTag().put(key, list);
     }
 
-    // ---- contents ----
-
     public boolean isEmpty()
     {
         return levels.isEmpty();
@@ -130,7 +125,7 @@ public final class ItemEnchantments
         return levels.hashCode();
     }
 
-    /** A changeable copy; toImmutable() gives the result. */
+    /** A mutable copy; {@link #toImmutable} returns the result. */
     public static final class Mutable
     {
         private final Object2IntLinkedOpenHashMap<Enchantment> levels;

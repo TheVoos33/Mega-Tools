@@ -14,23 +14,19 @@ import net.minecraft.network.chat.Component;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 
 /**
- * Client commands for the player's own settings in config/megatools-common.toml, the same values as the
- * config screen. They run in the player's own game: no operator or cheats needed, on any server.
- *
+ * Client commands for the player's own settings; they need no permissions:
  * <ul>
- *   <li>{@code /megatools animation true|false} - the Mega Tool poke animation (false = vanilla swing)</li>
- *   <li>{@code /megatools delayed_break 1-200} - ticks between breaks while left click is held (Delayed Break on)</li>
- *   <li>{@code /megatools menu classic|compact} - which tool menu opens</li>
+ *   <li>{@code /megatools animation true|false}: the Mega Tool poke animation</li>
+ *   <li>{@code /megatools delayed_break <ticks>}: ticks between breaks while Delayed Break is on</li>
+ *   <li>{@code /megatools menu classic|compact}: the tool menu layout</li>
+ *   <li>{@code /megatools plate_indicator true|false}: the loaded plate indicator on the tool's slot</li>
  * </ul>
- * Without a value each one shows the current setting. Commands the client doesn't know (/megatools kit and
- * /megatools held_light, which are server commands, see MegaToolsCommand) are
- * passed on to the server by Forge.
+ * Without a value, each shows the current setting. Unknown subcommands are passed on to the server.
  */
 public final class ClientCommands
 {
     private ClientCommands() {}
 
-    /** Game bus. */
     public static void onRegisterClientCommands(RegisterClientCommandsEvent event)
     {
         event.getDispatcher().register(Commands.literal(MegaTools.MODID)
@@ -46,7 +42,7 @@ public final class ClientCommands
                                 })))
                 .then(Commands.literal("delayed_break")
                         .executes(ctx -> showDelay(ctx))
-                        .then(Commands.argument("ticks", IntegerArgumentType.integer(1, 200))
+                        .then(Commands.argument("ticks", IntegerArgumentType.integer(Config.HOLD_DELAY_MIN, Config.HOLD_DELAY_MAX))
                                 .executes(ctx ->
                                 {
                                     Config.MEGA_TOOL_HOLD_DELAY_TICKS.set(IntegerArgumentType.getInteger(ctx, "ticks"));
@@ -56,12 +52,26 @@ public final class ClientCommands
                 .then(Commands.literal("menu")
                         .executes(ctx -> showMenu(ctx))
                         .then(Commands.literal("classic").executes(ctx -> setMenu(ctx, MenuStyle.CLASSIC)))
-                        .then(Commands.literal("compact").executes(ctx -> setMenu(ctx, MenuStyle.ICONS)))));
+                        .then(Commands.literal("compact").executes(ctx -> setMenu(ctx, MenuStyle.ICONS))))
+                .then(Commands.literal("plate_indicator")
+                        .executes(ctx -> showPlateIndicator(ctx))
+                        .then(Commands.argument("on", BoolArgumentType.bool())
+                                .executes(ctx ->
+                                {
+                                    Config.PLATE_INDICATOR.set(BoolArgumentType.getBool(ctx, "on"));
+                                    Config.PLATE_INDICATOR.save();
+                                    return showPlateIndicator(ctx);
+                                }))));
     }
 
     private static int showAnimation(CommandContext<CommandSourceStack> ctx)
     {
         return send(ctx, Component.translatable("command.megatools.animation", onOff(Config.pokeAnimation())));
+    }
+
+    private static int showPlateIndicator(CommandContext<CommandSourceStack> ctx)
+    {
+        return send(ctx, Component.translatable("command.megatools.plate_indicator", onOff(Config.PLATE_INDICATOR.get())));
     }
 
     private static int showDelay(CommandContext<CommandSourceStack> ctx)
@@ -90,7 +100,7 @@ public final class ClientCommands
                 Component.translatable(key).withStyle(ChatFormatting.GOLD)));
     }
 
-    /** Green "ON" / red "OFF" (vanilla's option words). */
+    /** Returns vanilla's green ON or red OFF. */
     private static Component onOff(boolean on)
     {
         return Component.translatable(on ? "options.on" : "options.off").withStyle(on ? ChatFormatting.GREEN : ChatFormatting.RED);

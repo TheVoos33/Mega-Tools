@@ -13,10 +13,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * The swap key in the Mega Tools GUI (R on a stored tool) comes before recipe viewers. EMI reads key presses in
- * container screens before the screen and before Forge's screen key events, and shows the hovered item's
- * recipe on R; this runs at the very start of the key handling, so a quick swap wins and EMI never sees it.
- * Any other key, or R anywhere else, goes on as usual (see ToolScreen#tryQuickSwap).
+ * Handles the quick-swap key in the mod's screens before anything else, so recipe viewers that read key
+ * presses first (EMI shows recipes on R) don't take it. Other keys are unaffected.
  */
 @Mixin(KeyboardHandler.class)
 public abstract class KeyboardHandlerMixin
@@ -31,7 +29,7 @@ public abstract class KeyboardHandlerMixin
         if (action == GLFW.GLFW_PRESS
                 && minecraft.screen instanceof ToolScreen toolScreen
                 && window == minecraft.getWindow().getWindow()
-                && !InputConstants.isKeyDown(window, GLFW.GLFW_KEY_F3) // F3 + key debug combinations
+                && !InputConstants.isKeyDown(window, GLFW.GLFW_KEY_F3) // F3 debug combinations
                 && toolScreen.tryQuickSwap(key, scanCode))
             ci.cancel();
     }

@@ -13,28 +13,23 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 
 /**
- * One piece of Mega Tools data on an item stack. Minecraft 1.20.1 has no data components, so each value is
- * written with its codec into the stack's NBT, under {MegaTools: {<name>: ...}}. The methods mirror the
- * ItemStack component methods of 1.21 (get, getOrDefault, has, set, remove), with the stack passed in.
+ * A piece of mod data on an item stack, written with its codec into the stack's NBT under
+ * {@code {MegaTools: {<name>: ...}}}. Mirrors the 1.21 data component methods with the stack passed in.
  *
- * The stack's NBT is synced to clients by vanilla like any other item data.
- *
- * Decoded values are cached per NBT tag OBJECT. Reads happen every tick and every frame (held light,
- * auto-swap, mining speed, shader light), and decoding the storage means building up to 27 item stacks.
- * set() always stores a new tag object, and copying or syncing a stack creates new tag objects too, so a
- * cached value can't outlive the data it was read from. Like 1.21's data components, the values must never
- * be modified: copy them first.
+ * <p>Decoded values are cached per NBT tag object, since reads happen every tick and frame. Every write and
+ * every stack copy creates new tag objects, so a cached value can't outlive its data. Values must not be
+ * modified.
  */
 public final class ModComponent<T>
 {
-    /** Root key of all Mega Tools data in an item's NBT. */
+    /** Root key of the mod's data in an item's NBT. */
     public static final String ROOT = "MegaTools";
-    /** Cached for data that can't be read (Guava caches can't hold null). */
+    /** Cached for unreadable data, since the cache can't hold null. */
     private static final Object UNREADABLE = new Object();
 
     private final String name;
     private final Codec<T> codec;
-    /** NBT tag (by identity: weakKeys() compares with ==) -> decoded value. Both sides use it: thread-safe. */
+    /** Maps a tag, by identity, to its decoded value. Thread-safe, as both sides use it. */
     private final Cache<Tag, Object> decoded = CacheBuilder.newBuilder().weakKeys().maximumSize(512).build();
 
     public ModComponent(String name, Codec<T> codec)
@@ -48,7 +43,7 @@ public final class ModComponent<T>
         return name;
     }
 
-    /** The value on this stack, or null if it has none (or it can't be read). */
+    /** Returns the value on this stack, or null if it has none or it can't be read. */
     @SuppressWarnings("unchecked")
     public @Nullable T get(ItemStack stack)
     {
@@ -102,7 +97,7 @@ public final class ModComponent<T>
             stack.removeTagKey(ROOT);
     }
 
-    /** Hash of an item and its NBT (1.20.1 has no ItemStack#hashItemAndComponents). */
+    /** Returns a hash of an item and its NBT. */
     public static int hashStack(ItemStack stack)
     {
         return stack.isEmpty() ? 0 : 31 * stack.getItem().hashCode() + Objects.hashCode(stack.getTag()) + stack.getCount();

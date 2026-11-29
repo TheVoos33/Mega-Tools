@@ -13,13 +13,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/**
- * Optional EMI support: items can be dragged from EMI's item list onto the filter slots of the Swap
- * Rules GUI.
- *
- * EMI finds this class through the @EmiEntrypoint annotation and only loads it when EMI is installed;
- * nothing else in Mega Tools refers to it, so the mod runs without EMI. Client only, like EMI's GUI.
- */
+/** Optional EMI integration: dragging items from EMI onto the Swap Rules filter slots. */
 @EmiEntrypoint
 public class MegaToolsEmiPlugin implements EmiPlugin
 {
@@ -49,7 +43,7 @@ public class MegaToolsEmiPlugin implements EmiPlugin
             return false;
         }
 
-        /** While an item is dragged: mark the filter slots it can be dropped on. */
+        /** Highlights the filter slots the dragged item can be dropped on. */
         @Override
         public void render(SwapRulesScreen screen, EmiIngredient dragged, GuiGraphics graphics, int mouseX, int mouseY, float delta)
         {
@@ -57,7 +51,7 @@ public class MegaToolsEmiPlugin implements EmiPlugin
                 screen.renderDropTargets(graphics);
         }
 
-        /** The dragged item; EMPTY for fluids and other things that can't be a filter. A tag uses its first item. */
+        /** Returns the dragged item, the first item of a tag, or EMPTY for non-item ingredients. */
         private static ItemStack itemOf(EmiIngredient ingredient)
         {
             for (EmiStack stack : ingredient.getEmiStacks())

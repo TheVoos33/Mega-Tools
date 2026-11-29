@@ -18,13 +18,9 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * Read/write helpers for the data stored on a Mega Tools tool stack.
- * All gameplay code goes through here so the component details live in one place.
- *
- * PERFORMANCE: the get...() methods return COPIES (safe to modify). Code that runs every tick or every
- * frame (light, mining speed, item abilities, GUI refresh, tooltips) uses the read-only checks below
- * instead (hasSupportTool, hasAnyItem, countStoredItems...), which look at the component without
- * copying any item stack.
+ * Access to the data components on a tool stack. The {@code get} methods return copies; the read-only
+ * checks ({@link #hasSupportTool}, {@link #hasAnyItem}, {@link #countStoredItems}) avoid copying and are
+ * meant for code that runs every tick or frame.
  */
 public final class ToolData
 {
@@ -33,8 +29,6 @@ public final class ToolData
     public static final int SECONDARY = 1;
 
     private ToolData() {}
-
-    // ---- Settings (toggles + active plate) -----------------------------------------------
 
     public static ToolSettings getSettings(ItemStack tool)
     {
@@ -51,9 +45,7 @@ public final class ToolData
         return getSettings(tool).has(flag);
     }
 
-    // ---- Wrench storage --------------------------------------------------------------------
-
-    /** Returns a fresh, mutable copy of the storage with exactly {@code size} slots. */
+    /** Returns a mutable copy of the storage with exactly {@code size} slots. */
     public static NonNullList<ItemStack> getStorage(ItemStack tool, int size)
     {
         NonNullList<ItemStack> items = NonNullList.withSize(size, ItemStack.EMPTY);
@@ -66,7 +58,7 @@ public final class ToolData
         ModDataComponents.TOOL_STORAGE.set(tool, ItemContainerContents.fromItems(items));
     }
 
-    /** Number of stored tools (read-only, no copies). */
+    /** Returns the number of stored tools without copying them. */
     public static int countStoredItems(ItemStack tool)
     {
         ItemContainerContents contents = ModDataComponents.TOOL_STORAGE.get(tool);
@@ -78,21 +70,19 @@ public final class ToolData
         return count;
     }
 
-    /** True if this item-container component holds at least one item (read-only, no copies). */
+    /** Returns whether the container holds at least one item, without copying. */
     public static boolean hasAnyItem(@Nullable ItemContainerContents contents)
     {
         return contents != null && contents.nonEmptyItems().iterator().hasNext();
     }
 
-    // ---- Custom swap rules (Swap Rules GUI) ------------------------------------------------
-
-    /** This tool's custom swap rules (read-only, no copies); EMPTY if it has none. */
+    /** Returns the tool's custom swap rules, or EMPTY. */
     public static SwapRules getSwapRules(ItemStack tool)
     {
         return ModDataComponents.SWAP_RULES.getOrDefault(tool, SwapRules.EMPTY);
     }
 
-    /** EMPTY removes the component, so a tool without rules is identical to a fresh one. */
+    /** Sets the swap rules; EMPTY removes the component. */
     public static void setSwapRules(ItemStack tool, SwapRules rules)
     {
         if (rules.isEmpty())
@@ -101,7 +91,7 @@ public final class ToolData
             ModDataComponents.SWAP_RULES.set(tool, rules);
     }
 
-    /** The default rules this tool already received (read-only); EMPTY if none. */
+    /** Returns the default rules the tool already received, or EMPTY. */
     public static SwapRules getAppliedDefaults(ItemStack tool)
     {
         return ModDataComponents.APPLIED_DEFAULT_RULES.getOrDefault(tool, SwapRules.EMPTY);
@@ -115,16 +105,14 @@ public final class ToolData
             ModDataComponents.APPLIED_DEFAULT_RULES.set(tool, applied);
     }
 
-    // ---- Torch slot (light) -------------------------------------------------------------------
-
-    /** The torches in the light slot as one stack (count up to 256), or EMPTY. */
+    /** Returns the stored torches as one stack (up to 256), or EMPTY. */
     public static ItemStack getTorches(ItemStack tool)
     {
         StoredTorches torches = ModDataComponents.TORCHES.get(tool);
         return torches == null ? ItemStack.EMPTY : torches.asStack();
     }
 
-    /** Stores the stack (type + count, count clamped to 256); EMPTY clears the slot. */
+    /** Stores the torches, clamped to 256; EMPTY clears the slot. */
     public static void setTorches(ItemStack tool, ItemStack torches)
     {
         if (torches.isEmpty())
@@ -134,7 +122,7 @@ public final class ToolData
                     new StoredTorches(torches.copyWithCount(1), Math.min(torches.getCount(), StoredTorches.MAX)));
     }
 
-    /** LEGACY single-item light slot (see ModDataComponents.TOOL_LIGHT), only used for migration. */
+    /** Returns the item in the legacy light slot; only used for migration. */
     public static ItemStack getLegacyLight(ItemStack tool)
     {
         NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
@@ -142,10 +130,7 @@ public final class ToolData
         return items.get(0);
     }
 
-
-    // ---- Support Tool slot ---------------------------------------------------------------------
-
-    /** The item in the Support Tool slot, or EMPTY. */
+    /** Returns the item in the Support Tool slot, or EMPTY. */
     public static ItemStack getSupportTool(ItemStack tool)
     {
         NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
@@ -153,7 +138,7 @@ public final class ToolData
         return items.get(0);
     }
 
-    /** EMPTY clears the slot. */
+    /** Sets the Support Tool slot; EMPTY clears it. */
     public static void setSupportTool(ItemStack tool, ItemStack support)
     {
         if (support.isEmpty())
@@ -162,15 +147,11 @@ public final class ToolData
             ModDataComponents.SUPPORT_TOOL.set(tool, ItemContainerContents.fromItems(List.of(support.copyWithCount(1))));
     }
 
-    /**
-     * True if this tool has the shears / brush / flint and steel abilities: its tier has a Support
-     * Tool slot and a Support Tool is in it. (Each ability also has its own GUI toggle.)
-     */
+    /** Returns whether the tier has a Support Tool slot and a Support Tool is in it. */
     public static boolean hasSupportTool(ItemStack tool)
     {
         if (!(tool.getItem() instanceof MultiToolItem multiTool) || !multiTool.getTier().supportTools())
             return false;
-        // Hot path (mining speed, item abilities, GUI tick): look at the slot without copying the item.
         ItemContainerContents slot = ModDataComponents.SUPPORT_TOOL.get(tool);
         if (slot == null)
             return false;
@@ -178,13 +159,11 @@ public final class ToolData
         return items.hasNext() && items.next().getItem() instanceof SupportToolItem;
     }
 
-    /** True if the support ability behind {@code flag} (SHEAR, BRUSH or IGNITE) is usable right now. */
+    /** Returns whether the support ability for {@code flag} (SHEAR, BRUSH or IGNITE) is toggled on and available. */
     public static boolean supportAbility(ItemStack tool, int flag)
     {
-        return hasFlag(tool, flag) && hasSupportTool(tool); // cheap flag check first
+        return hasFlag(tool, flag) && hasSupportTool(tool);
     }
-
-    // ---- Enchantment plates ----------------------------------------------------------------
 
     public static NonNullList<ItemStack> getPlates(ItemStack tool)
     {
@@ -199,14 +178,9 @@ public final class ToolData
     }
 
     /**
-     * The plates, with the LOADED one rewritten to hold exactly the tool's current enchantments.
-     *
-     * The tool's enchantments are a copy of the loaded plate's. Other mods can change them while the tool
-     * sits in their machines (disenchanters such as Draconic Evolution's or SFM's move an enchantment onto
-     * a book). If the plate kept its old enchantments, taking it out and putting it back would load the
-     * removed enchantment again: a duplicate. So whenever a plate can leave the tool or be reloaded (GUI,
-     * plate switch, crafting), the tool's current state is written back to the plate first. Only
-     * enchantments a plate accepts are kept; the other plate slot isn't involved.
+     * Returns the plates with the loaded one updated to the tool's current enchantments. Other mods can remove
+     * enchantments from the tool (disenchanters), so the loaded plate is synced before it can leave the tool or
+     * be reloaded; otherwise a removed enchantment would come back.
      */
     public static NonNullList<ItemStack> getPlatesSynced(ItemStack tool)
     {
@@ -239,19 +213,15 @@ public final class ToolData
         return true;
     }
 
-    /** Writes the tool's current enchantments back onto its loaded plate (see getPlatesSynced). */
+    /** Writes the tool's current enchantments back onto its loaded plate. */
     public static void syncLoadedPlate(ItemStack tool)
     {
         NonNullList<ItemStack> synced = getPlatesSynced(tool);
         if (!listMatches(synced, getPlates(tool)))
-            setPlates(tool, synced); // only when something actually changed
+            setPlates(tool, synced);
     }
 
-    /**
-     * Copies the enchantments of the currently selected plate onto the tool.
-     * Because the tool's real enchantment list is replaced, every vanilla and modded
-     * enchantment (Silk Touch, Fortune, Efficiency, Mending, ...) works without any special code.
-     */
+    /** Replaces the tool's enchantments with those of the active plate. */
     public static void applyActivePlate(ItemStack tool)
     {
         if (!(tool.getItem() instanceof MultiToolItem multiTool) || !multiTool.getTier().hasEnchantPlates())

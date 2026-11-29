@@ -11,29 +11,19 @@ import net.minecraftforge.common.ForgeConfigSpec;
 import java.util.List;
 
 /**
- * Tool stats for modpack developers: config/megatools-startup.toml.
+ * Tool stats ({@code config/megatools-startup.toml}). Read in the mod constructor because the values are
+ * baked into the items at registration, before common configs load. Changes need a restart, and the file
+ * is not synced, so clients and server must use the same file.
  *
- * This is not a normal Forge config: durability, attack damage and mining speed are baked into each
- * item when it is registered, which happens before COMMON configs load. So the file is read by
- * load() when the mod is constructed, before registration. Consequences:
- *  - Changes need a game/server restart.
- *  - The file is not synced over the network: ship the same file to clients and the server
- *    (modpacks do this automatically through their config folder).
- *
- * miningSpeedMultiplier is relative to the matching vanilla tier:
- *   stone pickaxe 4.0, iron 6.0, diamond 8.0, netherite 9.0.  1.2 = 20% faster, 0.5 = half as fast, 2.0 = twice as fast.
- * The Mega Tools always break blocks instantly, so they have no mining speed setting.
- * attackSpeed is attacks per second (vanilla swords 1.6, axes 0.8-1.0, an empty hand 4.0).
+ * <p>{@code miningSpeedMultiplier} is relative to the matching vanilla tier (stone 4.0, iron 6.0, diamond
+ * 8.0, netherite 9.0). The Mega Tools always break instantly and have no mining speed. {@code attackSpeed}
+ * is attacks per second.
  */
 public final class StartupConfig
 {
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
-    /**
-     * Format of this file. 1: Mega Tools 1.0 - 1.2.  2: early Mega Tools 1.3 test builds.
-     * 3: Mega Tools 1.3 (Mega Tool attack damage 22 -> 28, Mega Tool attack speed 3.0 -> 3.5,
-     * Netherite Paxel attack speed 2.5 -> 3.0).
-     */
+    /** Current file format version; {@link #update()} migrates older files. */
     private static final int VERSION = 3;
     private static final double OLD_MEGA_TOOL_DAMAGE = 22.0;
     private static final double OLD_MEGA_TOOL_SPEED = 3.0;
@@ -43,13 +33,13 @@ public final class StartupConfig
             .comment("Format of this file, used to update it after a Mega Tools update. Don't change it.")
             .defineInRange("configVersion", 1, 1, Integer.MAX_VALUE);
 
-    //                                                     section         name             damage atk/s durability mining speed
+    //                                                     section         name             damage atk/s durability has mining speed
     public static final ToolValues STONE_PAXEL   = new ToolValues(BUILDER, "stone_paxel",   "Stone Paxel",   10.0, 1.6,  655,  true);
     public static final ToolValues IRON_PAXEL    = new ToolValues(BUILDER, "iron_paxel",    "Iron Paxel",    14.0, 2.0,  1616, true);
     public static final ToolValues DIAMOND_PAXEL = new ToolValues(BUILDER, "diamond_paxel", "Diamond Paxel", 18.0, 2.5,  8171, true);
     public static final ToolValues NETHERITE_PAXEL = new ToolValues(BUILDER, "netherite_paxel", "Netherite Paxel", 22.0, 3.0, 10155, true);
     public static final ToolValues MEGA_TOOL     = new ToolValues(BUILDER, "mega_tool",     "Mega Tool",     28.0, 3.5,  0,    false);
-    // Only used when the Allthemodium mod is installed (the items don't exist otherwise).
+    // Allthemodium Mega Tool tiers; only used when Allthemodium is installed.
     public static final ToolValues MEGA_TOOL_ALLTHEMODIUM = new ToolValues(BUILDER, "mega_tool_allthemodium",
             "Mega Tool - Allthemodium (only with the Allthemodium mod)", 38.0, 3.5, 0, false);
     public static final ToolValues MEGA_TOOL_VIBRANIUM = new ToolValues(BUILDER, "mega_tool_vibranium",
@@ -57,7 +47,7 @@ public final class StartupConfig
     public static final ToolValues MEGA_TOOL_UNOBTAINIUM = new ToolValues(BUILDER, "mega_tool_unobtainium",
             "Mega Tool - Unobtainium (only with the Allthemodium mod)", 60.0, 3.5, 0, false);
 
-    /** Every tool, in a fixed order (ToolStatsPayload compares the server's and the client's values). */
+    /** Every tool in a fixed order, used by {@code ToolStatsPayload} to compare server and client values. */
     public static final List<ToolValues> ALL = List.of(STONE_PAXEL, IRON_PAXEL, DIAMOND_PAXEL, NETHERITE_PAXEL,
             MEGA_TOOL, MEGA_TOOL_ALLTHEMODIUM, MEGA_TOOL_VIBRANIUM, MEGA_TOOL_UNOBTAINIUM);
 
@@ -65,10 +55,7 @@ public final class StartupConfig
 
     public static final String FILE_NAME = MegaTools.MODID + "-startup.toml";
 
-    /**
-     * Reads config/megatools-startup.toml (creating it with the defaults if missing, and fixing
-     * invalid or missing values like Forge does for its own configs). Called once, from the mod constructor.
-     */
+    /** Reads the file, creating it with defaults and correcting invalid or missing values. */
     static void load()
     {
         Path path = FMLPaths.CONFIGDIR.get().resolve(FILE_NAME);
@@ -86,20 +73,16 @@ public final class StartupConfig
         {
             throw new IllegalStateException("config/" + FILE_NAME + " is not a valid TOML file. Fix or delete it. " + e.getMessage(), e);
         }
-        SPEC.setConfig(file); // fills in missing values and comments, saving the file if it changed
+        SPEC.setConfig(file); // saves the file if values or comments were filled in
         file.save();
-        update(); // files from Mega Tools 1.2 and older: new Mega Tool attack damage
+        update(); // raises outdated default values
     }
 
     private StartupConfig() {}
 
     /**
-     * Called right after the file is loaded. Values that are still an old default are raised to the new
-     * default; any other value was set on purpose and is kept:
-     *  - files from Mega Tools 1.2 and older: Mega Tool attack damage 22 -> 28,
-     *  - files from 1.2 and older or early 1.3 test builds: attack speed of the Mega Tools 3.0 -> 3.5 and of
-     *    the Netherite Paxel 2.5 -> 3.0.
-     * New tools (Netherite Paxel...) are added to the file with their defaults by the loader.
+     * Migrates an older file: values still at an outdated default are raised to the current default; values
+     * that were changed are kept.
      */
     private static void update()
     {
@@ -123,17 +106,17 @@ public final class StartupConfig
         MegaTools.LOGGER.info("megatools-startup.toml: {} raised from {} to {} (new default)", what, oldDefault, value.getDefault());
     }
 
-    /** One [section] per tool. */
+    /** The stats of one tool, stored in its own config section. */
     public static final class ToolValues
     {
         public static final double DEFAULT_SPEED_MULTIPLIER = 1.2;
 
-        /** Section name in the file. */
+        /** Config section name. */
         public final String name;
         public final ForgeConfigSpec.DoubleValue attackDamage;
         public final ForgeConfigSpec.DoubleValue attackSpeed;
         public final ForgeConfigSpec.IntValue durability;
-        /** Null for the Mega Tool (instant mining). */
+        /** Mining speed multiplier; null for the Mega Tools, which always mine instantly. */
         public final ForgeConfigSpec.DoubleValue miningSpeedMultiplier;
 
         private ToolValues(ForgeConfigSpec.Builder builder, String section, String displayName,

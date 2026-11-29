@@ -4,18 +4,14 @@ import net.minecraft.network.chat.Component;
 
 import java.util.Locale;
 
-/**
- * Which tool menu a player sees (config/megatools-common.toml: menuStyle). A choice of the player's own
- * game: both menus hold the same slots and buttons, only where they are drawn differs, so the server
- * never needs to know (see GuiLayout).
- */
+/** Which tool menu layout a player uses. Client only; both layouts have the same slots and buttons. */
 public enum MenuStyle
 {
-    /** Not chosen yet: the next time the tool menu is opened, the player is asked (MenuStyleScreen). */
+    /** Not chosen yet; the player is asked the next time a menu opens. */
     ASK,
-    /** Wide menu, every button with its name written out. */
+    /** Wide menu with text buttons. */
     CLASSIC,
-    /** Chest-sized menu, every button an item icon. */
+    /** Chest-sized menu with icon buttons. */
     ICONS;
 
     public Component getTranslatedName()

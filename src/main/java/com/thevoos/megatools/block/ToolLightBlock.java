@@ -27,22 +27,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Invisible light placed at the player's position while they hold a Mega Tools tool with a light
- * source in it (see ToolLightManager). It has no shape, no collision, no drops and no item, can't be
- * targeted, never blocks placement, and can be waterlogged so it also works underwater.
- *
- * Flowing water and lava wash it away like air (it is re-placed elsewhere next tick), so it never
- * blocks a flow; a still water source waterlogs it.
- *
- * It removes itself: every CHECK_TICKS it asks ToolLightManager whether a player's light still
- * uses this position, and turns back into air/water if not. Scheduled block ticks are saved with
- * the chunk, so a light left behind (crash, unloaded chunk) cleans up when the chunk loads again.
+ * Invisible, untargetable light block placed near players holding a lit tool (see {@code ToolLightManager}).
+ * It can be waterlogged, gives way to flowing fluids and removes itself once no player's light uses it.
  */
 public class ToolLightBlock extends Block implements SimpleWaterloggedBlock
 {
-    public static final IntegerProperty LEVEL = BlockStateProperties.LEVEL;        // 0-15
+    public static final IntegerProperty LEVEL = BlockStateProperties.LEVEL;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-    private static final int CHECK_TICKS = 40; // 2 seconds
+    private static final int CHECK_TICKS = 40;
 
     public ToolLightBlock(Properties properties)
     {
@@ -55,8 +47,6 @@ public class ToolLightBlock extends Block implements SimpleWaterloggedBlock
     {
         builder.add(LEVEL, WATERLOGGED);
     }
-
-    // ---- invisible and untargetable ----
 
     @Override
     public RenderShape getRenderShape(BlockState state)
@@ -76,9 +66,7 @@ public class ToolLightBlock extends Block implements SimpleWaterloggedBlock
         return state.getFluidState().isEmpty();
     }
 
-    // ---- water support ----
-
-    /** Any fluid may flow in: water sources waterlog it, anything else replaces it (see placeLiquid). */
+    /** Accepts any fluid: water sources waterlog the block, other fluids replace it. */
     @Override
     public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid)
     {
@@ -92,7 +80,7 @@ public class ToolLightBlock extends Block implements SimpleWaterloggedBlock
             return false;
         if (fluidState.getType() == Fluids.WATER)
             return SimpleWaterloggedBlock.super.placeLiquid(level, pos, state, fluidState);
-        // Flowing water, lava, modded fluids: behave like air.
+        // Flowing water, lava and modded fluids replace the block like air.
         if (!level.isClientSide())
             level.setBlock(pos, fluidState.createLegacyBlock(), Block.UPDATE_ALL);
         return true;
@@ -113,8 +101,6 @@ public class ToolLightBlock extends Block implements SimpleWaterloggedBlock
         return state;
     }
 
-    // ---- self cleaning ----
-
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston)
     {
@@ -130,11 +116,11 @@ public class ToolLightBlock extends Block implements SimpleWaterloggedBlock
         else
         {
             level.setBlock(pos, emptyState(state), ToolLightManager.SET_FLAGS);
-            ToolLightManager.noteLightChange(level, pos); // often a light left in a chunk that was just loaded
+            ToolLightManager.noteLightChange(level, pos); // the client may have missed the change in a freshly loaded chunk
         }
     }
 
-    /** What the block turns back into: water if it was placed in water, otherwise air. */
+    /** Returns the state this block reverts to: water if waterlogged, otherwise air. */
     public static BlockState emptyState(BlockState lightState)
     {
         return lightState.getValue(WATERLOGGED) ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();

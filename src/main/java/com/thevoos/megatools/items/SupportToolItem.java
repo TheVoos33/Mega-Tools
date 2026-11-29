@@ -11,12 +11,7 @@ import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
 
-/**
- * Support Tool - shears, a brush and flint and steel in one item (crafted from those three).
- *
- * It does nothing on its own: put it in the Support Tool slot of any paxel or the Mega Tool (open GUI key) to give that tool the Shear, Brush and Ignite abilities and their GUI toggles.
- * Taking it out removes them again. See ToolData#hasSupportTool.
- */
+/** Support Tool: gives a tool the Shear, Brush and Ignite abilities while in its Support Tool slot. */
 public class SupportToolItem extends Item
 {
     public SupportToolItem(Item.Properties properties)

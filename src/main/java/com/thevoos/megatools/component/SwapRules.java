@@ -19,47 +19,32 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Custom tool swap rules of ONE Mega Tools tool (set in the Swap Rules GUI, see SwapRulesScreen).
+ * Custom swap rules of one tool. Each rule pre-selects a stored tool for a block: by the block itself
+ * ({@link Mode#ITEM}), one of its tags ({@link Mode#TAG}) or its mod ({@link Mode#MOD}). Every stored tool
+ * has a whitelist and a blacklist; when both match a block, the more exact filter wins, and the whitelist
+ * wins at the same level.
  *
- * Each rule says "when I look at this block, pre-select that stored tool":
- *   tool   - item id of the stored tool to pre-select
- *   target - item id of the block (or of a part, like an AE2 P2P tunnel) the player dragged into the filter slot
- *   mode   - ITEM: only that block, or that part of a block made of parts.  TAG: every block with one of its block tags (the rule's tag).
- *            MOD: every block from the target's mod
- *   blacklist - false: a whitelist filter, "pre-select the tool for these blocks".  true: a blacklist
- *            filter, "never pre-select the tool for these blocks" (also not through the automatic
- *            same-mod matching). When both lists match a block, the more exact filter wins
- *            (ITEM before TAG before MOD); at the same level the whitelist wins. See AutoSwapClient.
- *
- * Every stored tool has its own whitelist and its own blacklist, MAX_PER_TOOL filters each.
- *
- * Rules are stored on the tool stack, so every tool has its own. They are kept when the stored tool is
- * taken out (it is out of storage whenever it is swapped to); they simply do nothing until it is back.
- *
- * Items are saved as ids (not registry entries) on purpose: a rule for a mod that was removed must not
- * make the whole tool fail to load.
- *
- * Immutable: every change returns a new instance. The order of a tool's whitelist (or blacklist) rules
- * is the order of its filter slots in the GUI.
+ * <p>Items are stored as ids so rules for removed mods still load. Instances are immutable, and the order
+ * of a list matches the order of its filter slots.
  */
 public record SwapRules(List<Rule> rules)
 {
-    /** Filter slots per stored tool and list (whitelist / blacklist) in the GUI. */
+    /** Filter slots per stored tool and list. */
     public static final int MAX_PER_TOOL = 18;
-    /** Upper bound for one tool stack (keeps the item small on disk and on the network). */
+    /** Maximum number of rules on one tool. */
     public static final int MAX_TOTAL = 1024;
 
-    /** Upper bound for the list of default rules a tool already received (see APPLIED_CODEC). */
+    /** Maximum number of entries in the applied default rules list. */
     public static final int MAX_APPLIED = 2048;
 
     public static final SwapRules EMPTY = new SwapRules(List.of());
 
-    /** What a filter matches. The order is also the priority (most exact first) and the click order in the GUI. */
+    /** What a filter matches, ordered from most to least exact. */
     public enum Mode
     {
-        /** Only the target block. */
+        /** The target block only. */
         ITEM("item"),
-        /** Every block that has the rule's block tag. */
+        /** Every block with the rule's block tag. */
         TAG("tag"),
         /** Every block from the target's mod. */
         MOD("mod");
@@ -72,7 +57,7 @@ public record SwapRules(List<Rule> rules)
             this.name = name;
         }
 
-        /** Unknown names and ids fall back to ITEM: a strange value must never make the tool fail to load. */
+        /** Returns the mode with this name, or ITEM for unknown names. */
         static Mode byName(String name)
         {
             for (Mode mode : VALUES)
@@ -89,23 +74,23 @@ public record SwapRules(List<Rule> rules)
         static final Codec<Mode> CODEC = Codec.STRING.xmap(Mode::byName, mode -> mode.name);
     }
 
-    /** Block tag keys of tag rules, so matching (on every rescan) doesn't create them again. */
+    /** Cached block tag keys of tag rules. */
     private static final Map<ResourceLocation, TagKey<Block>> BLOCK_TAGS = new ConcurrentHashMap<>();
 
     private static TagKey<Block> blockTag(ResourceLocation id)
     {
         if (BLOCK_TAGS.size() > 512)
-            BLOCK_TAGS.clear(); // only the tags rules use are in it: this is never reached in normal play
+            BLOCK_TAGS.clear();
         return BLOCK_TAGS.computeIfAbsent(id, tagId -> TagKey.create(Registries.BLOCK, tagId));
     }
 
     /**
-     * @param tag       the block tag of a TAG rule (one of the target block's tags, picked in the GUI); empty otherwise
-     * @param blacklist true for a blacklist filter (never pre-select the tool), false for a whitelist filter
+     * @param tag       the block tag of a TAG rule; empty for other modes
+     * @param blacklist true for a blacklist filter, false for a whitelist filter
      */
     public record Rule(ResourceLocation tool, ResourceLocation target, Mode mode, Optional<ResourceLocation> tag, boolean blacklist)
     {
-        /** "blacklist" is left out for whitelist rules, so rules saved before v1.2 load unchanged. */
+        /** {@code blacklist} is omitted for whitelist rules. */
         public static final Codec<Rule> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("tool").forGetter(Rule::tool),
                 ResourceLocation.CODEC.fieldOf("target").forGetter(Rule::target),
@@ -114,7 +99,7 @@ public record SwapRules(List<Rule> rules)
                 Codec.BOOL.optionalFieldOf("blacklist", false).forGetter(Rule::blacklist)
         ).apply(instance, Rule::new));
 
-        /** Keeps mode and tag consistent: only a TAG rule has a tag, and a TAG rule without one is an ITEM rule. */
+        /** Only TAG rules have a tag; a TAG rule without one becomes an ITEM rule. */
         public Rule
         {
             if (mode == Mode.TAG && tag.isEmpty())
@@ -123,25 +108,25 @@ public record SwapRules(List<Rule> rules)
                 tag = Optional.empty();
         }
 
-        /** A whitelist filter. */
+        /** Creates a whitelist rule. */
         public Rule(ResourceLocation tool, ResourceLocation target, Mode mode, Optional<ResourceLocation> tag)
         {
             this(tool, target, mode, tag, false);
         }
 
-        /** A new whitelist filter: only the target block. */
+        /** Creates a whitelist rule for the target block. */
         public Rule(ResourceLocation tool, ResourceLocation target)
         {
             this(tool, target, Mode.ITEM, Optional.empty());
         }
 
-        /** A new filter of either list: only the target block. */
+        /** Creates a rule for the target block in the given list. */
         public Rule(ResourceLocation tool, ResourceLocation target, boolean blacklist)
         {
             this(tool, target, Mode.ITEM, Optional.empty(), blacklist);
         }
 
-        /** The same filter with another mode (and tag), in the same list. */
+        /** Returns this rule with another mode and tag. */
         public Rule withMode(Mode mode, Optional<ResourceLocation> tag)
         {
             return new Rule(tool, target, mode, tag, blacklist);
@@ -150,10 +135,8 @@ public record SwapRules(List<Rule> rules)
         /**
          * @param block       the targeted block
          * @param blockId     its registry id
-         * @param blockItemId registry id of its item (minecraft:air if it has none)
-         * @param pickedId    registry id of the item "pick block" gives for the exact spot the player
-         *                    looks at. For blocks made of parts (an AE2 cable bus, a conduit bundle...)
-         *                    that is the part under the crosshair: a P2P tunnel, a cable, a bus.
+         * @param blockItemId the id of its item, or minecraft:air
+         * @param pickedId    the id of the pick-block item at the targeted spot, which for multipart blocks is the part
          */
         public boolean matches(Block block, ResourceLocation blockId, ResourceLocation blockItemId, ResourceLocation pickedId)
         {
@@ -166,18 +149,13 @@ public record SwapRules(List<Rule> rules)
         }
     }
 
-    /** Disk format. Loaded lists are cleaned up, so hand-edited data can't exceed the limits. */
+    /** Disk codec; decoded lists are sanitized. */
     public static final Codec<SwapRules> CODEC = Rule.CODEC.listOf().xmap(list -> new SwapRules(list).sanitized(), SwapRules::rules);
 
-
-    /**
-     * Disk and network format of the "applied default rules" list of a tool (ModDataComponents.APPLIED_DEFAULT_RULES):
-     * the default rules of the config file that were already copied onto the tool. It is a plain list, kept
-     * exactly as it is: the per-tool limits of real rules don't apply to it.
-     */
+    /** Codec for the applied default rules list, which is stored as is. */
     public static final Codec<SwapRules> APPLIED_CODEC = Rule.CODEC.listOf().xmap(SwapRules::new, SwapRules::rules);
 
-    /** Network format (no clean-up: the server re-validates what it receives). At most {@code max} rules are read. */
+    /** Writes the network format; the server sanitizes what it receives. */
     public void write(FriendlyByteBuf buf)
     {
         buf.writeVarInt(rules.size());
@@ -213,7 +191,7 @@ public record SwapRules(List<Rule> rules)
         return rules.isEmpty();
     }
 
-    /** The whitelist ({@code blacklist} false) or blacklist rules of one stored tool, in filter slot order. */
+    /** Returns the whitelist or blacklist rules of one stored tool, in filter slot order. */
     public List<Rule> forTool(ResourceLocation tool, boolean blacklist)
     {
         List<Rule> result = new ArrayList<>();
@@ -223,7 +201,7 @@ public record SwapRules(List<Rule> rules)
         return result;
     }
 
-    /** Every tool that has at least one rule (either list), in first-rule order. */
+    /** Returns every tool that has at least one rule, in first-rule order. */
     public Set<ResourceLocation> tools()
     {
         Set<ResourceLocation> result = new LinkedHashSet<>();
@@ -233,10 +211,8 @@ public record SwapRules(List<Rule> rules)
     }
 
     /**
-     * Puts {@code target} into filter slot {@code index} of {@code tool}'s whitelist or blacklist: replaces the
-     * filter that is there (a whole-mod filter stays one, anything else becomes "this block"), or adds a new
-     * one if the slot is past the last filter.
-     * Nothing changes if that list already has a filter for that target, or has no room left.
+     * Puts {@code target} into filter slot {@code index} of a tool's list, replacing the filter there (a MOD
+     * filter keeps its mode) or appending a new one. Does nothing if the list already has that target or is full.
      */
     public SwapRules withTarget(ResourceLocation tool, boolean blacklist, int index, ResourceLocation target)
     {
@@ -249,7 +225,7 @@ public record SwapRules(List<Rule> rules)
         if (index >= 0 && index < mine.size())
             changed.set(globalIndex(tool, blacklist, index), mine.get(index).mode() == Mode.MOD
                     ? new Rule(tool, target, Mode.MOD, Optional.empty(), blacklist)
-                    : new Rule(tool, target, blacklist)); // a tag belongs to the old block
+                    : new Rule(tool, target, blacklist)); // the tag belonged to the old target
         else if (mine.size() < MAX_PER_TOOL && rules.size() < MAX_TOTAL)
             changed.add(new Rule(tool, target, blacklist));
         else
@@ -258,11 +234,9 @@ public record SwapRules(List<Rule> rules)
     }
 
     /**
-     * Switches filter {@code index} of {@code tool}'s whitelist or blacklist to its next mode: this block ->
-     * one of its tags -> whole mod -> this block.
+     * Advances filter {@code index} to its next mode: ITEM, then TAG, then MOD.
      *
-     * @param blockTags the block tags of the filter's target (the caller looks them up); the tag mode
-     *                  starts with the first one and is skipped if there are none
+     * @param blockTags the block tags of the filter's target; TAG is skipped if empty
      */
     public SwapRules cycleMode(ResourceLocation tool, boolean blacklist, int index, List<ResourceLocation> blockTags)
     {
@@ -283,7 +257,7 @@ public record SwapRules(List<Rule> rules)
         return new SwapRules(changed);
     }
 
-    /** Makes filter {@code index} of {@code tool}'s whitelist or blacklist match every block with this block tag. */
+    /** Makes filter {@code index} a TAG filter for {@code tag}. */
     public SwapRules withTag(ResourceLocation tool, boolean blacklist, int index, ResourceLocation tag)
     {
         int global = globalIndex(tool, blacklist, index);
@@ -298,7 +272,7 @@ public record SwapRules(List<Rule> rules)
         return new SwapRules(changed);
     }
 
-    /** Removes filter {@code index} of {@code tool}'s whitelist or blacklist; the later filters of that list move up one slot. */
+    /** Removes filter {@code index}; later filters in that list move up. */
     public SwapRules without(ResourceLocation tool, boolean blacklist, int index)
     {
         int global = globalIndex(tool, blacklist, index);
@@ -309,10 +283,7 @@ public record SwapRules(List<Rule> rules)
         return new SwapRules(changed);
     }
 
-    /**
-     * These rules followed by {@code extra}, cleaned up: a rule of {@code extra} is left out if its tool's
-     * list (whitelist or blacklist) already has a filter for that target or has no free filter slot.
-     */
+    /** Returns these rules followed by {@code extra}, skipping rules whose list already has the target or is full. */
     public SwapRules withAll(SwapRules extra)
     {
         if (extra.isEmpty())
@@ -323,8 +294,8 @@ public record SwapRules(List<Rule> rules)
     }
 
     /**
-     * A copy that respects every limit: no duplicate (tool, target) pairs within a list, at most MAX_PER_TOOL
-     * per tool and list, and MAX_TOTAL overall. The server runs this on everything a client sends.
+     * Returns a copy within every limit: no duplicate targets in a list, at most {@link #MAX_PER_TOOL} per list
+     * and {@link #MAX_TOTAL} in total.
      */
     public SwapRules sanitized()
     {
@@ -344,10 +315,10 @@ public record SwapRules(List<Rule> rules)
         return clean.size() == rules.size() ? this : new SwapRules(clean);
     }
 
-    /** One filter list: the whitelist or the blacklist of one stored tool. */
+    /** Identifies one filter list: the whitelist or blacklist of a stored tool. */
     private record ListKey(ResourceLocation tool, boolean blacklist) {}
 
-    /** Position in {@link #rules} of the {@code index}-th whitelist or blacklist rule of {@code tool}, or -1. */
+    /** Returns the index in {@link #rules} of the {@code index}-th rule of a tool's list, or -1. */
     private int globalIndex(ResourceLocation tool, boolean blacklist, int index)
     {
         if (index < 0)

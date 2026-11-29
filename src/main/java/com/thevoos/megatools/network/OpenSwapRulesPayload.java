@@ -2,7 +2,7 @@ package com.thevoos.megatools.network;
 
 import net.minecraft.network.FriendlyByteBuf;
 
-/** Client -> server: the "Custom Rule" button of the tool GUI was clicked. Open the held tool's Swap Rules GUI. */
+/** Client to server: open the held tool's Swap Rules menu. */
 public record OpenSwapRulesPayload() implements Payload
 {
     public static final OpenSwapRulesPayload INSTANCE = new OpenSwapRulesPayload();
@@ -10,6 +10,5 @@ public record OpenSwapRulesPayload() implements Payload
     @Override
     public void write(FriendlyByteBuf buf)
     {
-        // no data
     }
 }

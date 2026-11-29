@@ -10,27 +10,24 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.event.entity.player.PlayerDestroyItemEvent;
 
 /**
- * Tool auto-swap (R key), executed on the server.
- * <p>
- * Swap OUT : the pre-selected stored tool is removed from wrench storage and put in the main hand.
- * The Mega Tools tool is saved INSIDE that tool (SwapOrigin component).
- * Swap BACK: pressing R while holding a tool with a SwapOrigin puts the Mega Tools tool back in the
- * hand and returns the (possibly damaged) tool to its storage slot.
+ * Server side of auto-swap. Swapping out moves a stored tool into the hand and stores the original tool
+ * inside it ({@code SwapOrigin}); swapping back restores the original tool and returns the swapped-out tool
+ * to its storage slot.
  */
 public final class ToolSwapper
 {
-    /**
-     * Slot value the client sends when it wants to swap back.
-     */
+    /** Slot value requesting a swap back. */
     public static final int SWAP_BACK = -1;
-    /** Slot value for "swap to the last tool swapped to" (Space + R), whatever block is targeted. */
+    /** Slot value requesting a swap to the last tool swapped to. */
     public static final int SWAP_LAST = -2;
 
     private ToolSwapper()
@@ -39,8 +36,7 @@ public final class ToolSwapper
 
     public static void handleSwap(ServerPlayer player, int requestedSlot)
     {
-        // The tool GUI holds a copy of the storage. The client closes it before sending this, but a
-        // modified client could swap and take the same stored tool out of the still-open GUI in one tick.
+        // The menu holds a copy of the storage; close it so the same tool can't also be taken out of it.
         if (player.containerMenu instanceof ToolMenu)
             player.closeContainer();
 
@@ -73,19 +69,17 @@ public final class ToolSwapper
             }
         }
         if (requestedSlot < 0 || requestedSlot >= size)
-            return; // never trust slot indices from the client
+            return; // slot indices from the client are untrusted
 
         ItemStack stored = storage.get(requestedSlot);
         if (stored.isEmpty())
             return;
 
-        // Mega Tools tool with that slot emptied...
         ItemStack megaTool = held.copy();
         storage.set(requestedSlot, ItemStack.EMPTY);
         ToolData.setStorage(megaTool, storage);
         ModDataComponents.LAST_SWAP.set(megaTool, new LastSwap(requestedSlot, stored.getItem()));
 
-        // ...travels inside the swapped-out tool.
         ItemStack swappedOut = stored.copy();
         ModDataComponents.SWAP_ORIGIN.set(swappedOut, new SwapOrigin(megaTool, requestedSlot));
         player.setItemInHand(InteractionHand.MAIN_HAND, swappedOut);
@@ -104,7 +98,7 @@ public final class ToolSwapper
             int size = multiTool.getTier().storageSlots();
             NonNullList<ItemStack> storage = ToolData.getStorage(megaTool, size);
 
-            // Original slot if still free, otherwise the first free slot.
+            // The original slot if still free, otherwise the first free slot.
             int target = origin.slot() >= 0 && origin.slot() < size && storage.get(origin.slot()).isEmpty()
                     ? origin.slot() : firstEmpty(storage);
             if (target >= 0)
@@ -116,35 +110,53 @@ public final class ToolSwapper
         }
 
         player.setItemInHand(InteractionHand.MAIN_HAND, megaTool);
-        giveOrDrop(player, returned); // only if storage was somehow full
+        giveOrDrop(player, returned); // only if storage is full
         playSwapSound(player);
     }
 
-    /**
-     * Safety net: if the swapped-out tool breaks from durability loss, give the Mega Tools tool back
-     * instead of losing it with the broken item.
-     */
+    /** Gives the original tool back when a swapped-out tool breaks. */
     public static void onItemDestroyed(PlayerDestroyItemEvent event)
     {
         SwapOrigin origin = ModDataComponents.SWAP_ORIGIN.get(event.getOriginal());
         if (origin == null)
             return;
 
-        Player player = event.getEntity();
-        ItemStack megaTool = origin.tool().copy();
-        if (player.getMainHandItem().isEmpty())
-            player.setItemInHand(InteractionHand.MAIN_HAND, megaTool);
-        else
-            giveOrDrop(player, megaTool);
-
-        player.displayClientMessage(Component.translatable("message.megatools.swap_restored", megaTool.getHoverName()), true);
+        restore(event.getEntity(), origin.tool().copy());
     }
 
-    /** Storage slot of the last swapped-to tool: its old slot if it's still there, else the first of that item. */
+    /** Returns whether the stack is a Mega Tool or a swapped-out tool carrying one. */
+    public static boolean holdsMegaTool(ItemStack stack)
+    {
+        if (MultiToolItem.isMegaTool(stack))
+            return true;
+        SwapOrigin origin = ModDataComponents.SWAP_ORIGIN.get(stack);
+        return origin != null && MultiToolItem.isMegaTool(origin.tool());
+    }
+
+    /** Returns whether the stack is a swapped-out tool whose carried tool is immune to the fire damage {@code source}. */
+    public static boolean carriesFireproofTool(ItemStack stack, DamageSource source)
+    {
+        if (!source.is(DamageTypeTags.IS_FIRE))
+            return false;
+        SwapOrigin origin = ModDataComponents.SWAP_ORIGIN.get(stack);
+        return origin != null && !origin.tool().getItem().canBeHurtBy(source);
+    }
+
+    /** Puts the tool in the empty main hand, or else in the inventory, and tells the player. */
+    private static void restore(Player player, ItemStack tool)
+    {
+        if (player.getMainHandItem().isEmpty())
+            player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+        else
+            giveOrDrop(player, tool);
+        player.displayClientMessage(Component.translatable("message.megatools.swap_restored", tool.getHoverName()), true);
+    }
+
+    /** Returns the storage slot of the last swapped-to tool: its previous slot if it's still there, else the first match. */
     private static int findLastSwapped(ItemStack tool, NonNullList<ItemStack> storage)
     {
         LastSwap last = ModDataComponents.LAST_SWAP.get(tool);
-        if (last == null || last.item() == Items.AIR) // air: the tool's mod was removed (empty slots "are" air)
+        if (last == null || last.item() == Items.AIR) // air: the tool's mod was removed
             return -1;
         if (last.slot() >= 0 && last.slot() < storage.size() && storage.get(last.slot()).is(last.item()))
             return last.slot();

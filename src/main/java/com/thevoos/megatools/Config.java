@@ -6,21 +6,21 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.Locale;
 
-/**
- * Mega Tools configuration (config/megatools-common.toml).
- * Replaces the MDK example config (dirt block / magic number) with settings the mod actually uses.
- */
+/** Common config ({@code config/megatools-common.toml}). */
 public class Config
 {
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
-    // Delay between block breaks while the attack button is HELD with the Mega Tool (20 ticks = 1 second).
+    public static final int HOLD_DELAY_MIN = 1;
+    public static final int HOLD_DELAY_MAX = 200;
+
+    /** Ticks between breaks while the attack button is held with a Mega Tool that has Delayed Break on. */
     public static final ForgeConfigSpec.IntValue MEGA_TOOL_HOLD_DELAY_TICKS = BUILDER
             .comment("Ticks between block breaks while holding left click with the Mega Tool (20 = 1 second).",
                      "Only applies while the tool's \"Delayed Break\" toggle is ON. Rapid individual clicks are never delayed.")
-            .defineInRange("megaToolHoldDelayTicks", 10, 1, 200); // default 10 = half a second
+            .defineInRange("megaToolHoldDelayTicks", 10, HOLD_DELAY_MIN, HOLD_DELAY_MAX); // 0.5 seconds
 
-    // Server switch for the light blocks that follow players holding a tool with torches (ToolLightManager).
+    /** Server switch for the light blocks placed around players holding a tool with torches. */
     public static final ForgeConfigSpec.BooleanValue HELD_LIGHT = BUILDER
             .comment("Whether a held tool with torches in its torch slot lights the area around the player.",
                      "The light is an invisible block that moves with the player; every move is a light update for the",
@@ -28,26 +28,33 @@ public class Config
                      "Shader packs with handheld lighting still light the player's own surroundings.")
             .define("heldLight", true);
 
-    // Which of the two tool menus this player uses. ASK = show the choice the next time the menu opens.
+    /** Which tool menu the player uses; ASK lets them choose the next time a menu opens. */
     public static final ForgeConfigSpec.EnumValue<MenuStyle> MENU_STYLE = BUILDER
             .comment("Which tool menu to show: CLASSIC (wide, buttons with text) or ICONS (compact, buttons with item icons).",
                      "ASK shows both the next time a tool menu is opened and lets you pick one.",
                      "A setting of your own game: a server ignores it, every player picks their own.")
             .defineEnum("menuStyle", MenuStyle.ASK);
 
-    // How the Mega Tools look while mining and hitting (first and third person, 3D model and flat textures alike).
+    /** How the Mega Tools are animated while mining and attacking. */
     public static final ForgeConfigSpec.EnumValue<MegaToolAnimation> MEGA_TOOL_ANIMATION = BUILDER
             .comment("How the Mega Tools are animated while mining and attacking, with the 3D model and with the flat textures.",
                      "POKE: the tool turns forward and pokes the block. VANILLA: the normal swing of every other tool.",
                      "A setting of your own game: a server ignores it, every player picks their own.")
             .defineEnum("megaToolAnimation", MegaToolAnimation.POKE);
 
-    /** The two Mega Tool animations (config option megaToolAnimation). */
+    /** Whether a tool's slot shows its loaded Enchantment Plate. */
+    public static final ForgeConfigSpec.BooleanValue PLATE_INDICATOR = BUILDER
+            .comment("Whether a tool's slot (hotbar and inventories) shows its loaded Enchantment Plate at the bottom right:",
+                     "the first letter of the plate's name if it was renamed, otherwise 1 or 2.",
+                     "A setting of your own game: a server ignores it, every player picks their own.")
+            .define("plateIndicator", true);
+
+    /** Values of {@link #MEGA_TOOL_ANIMATION}. */
     public enum MegaToolAnimation
     {
-        /** The tool turns forward and pokes the block (made for the Mega Tools). */
+        /** The tool turns forward and pokes the block. */
         POKE,
-        /** Vanilla's tool swing, like every other tool. */
+        /** The vanilla tool swing. */
         VANILLA;
 
         public Component getTranslatedName()
@@ -56,7 +63,7 @@ public class Config
         }
     }
 
-    /** True: the Mega Tool's poke animation. False: vanilla's tool animations. */
+    /** Returns whether the poke animation is selected. */
     public static boolean pokeAnimation()
     {
         return MEGA_TOOL_ANIMATION.get() == MegaToolAnimation.POKE;

@@ -6,7 +6,9 @@
   "refmap": "megatools.refmap.json",
   "mixins": [
     "PlayerMixin",
+    "AnvilMenuMixin",
     "ItemEntityAccessor",
+    "ItemEntityMixin",
     "ItemCombinerMenuAccessor",
     "RangedAttributeAccessor",
     "SmithingMenuMixin",

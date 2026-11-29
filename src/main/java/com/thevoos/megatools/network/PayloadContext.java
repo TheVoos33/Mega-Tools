@@ -5,16 +5,16 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import org.jetbrains.annotations.Nullable;
 
-/** The few things packet handlers need from Forge's NetworkEvent.Context. */
+/** Wrapper around Forge's {@code NetworkEvent.Context}. */
 public record PayloadContext(NetworkEvent.Context context)
 {
-    /** Runs the task on the main thread (the server thread, or the client thread for packets to the client). */
+    /** Runs the task on the main thread of the receiving side. */
     public void enqueueWork(Runnable task)
     {
         context.enqueueWork(task);
     }
 
-    /** The sender on the server; the local player on the client. */
+    /** Returns the sender on the server, or the local player on the client. */
     public @Nullable Player player()
     {
         if (context.getDirection() == NetworkDirection.PLAY_TO_CLIENT)

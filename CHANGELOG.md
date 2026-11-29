@@ -1,5 +1,31 @@
 # Changelog
 
+## v1.4
+
+### Added
+- **Settings button** (gear) in every tool menu: tool menu style, Mega Tool animation, Delayed Break delay, plate on slot and tool look in one place. Changes are saved with *Done*; *Esc* or clicking outside cancels them.
+- **Tool look** setting: 3D models or flat textures. It switches the built-in *Mega Tools Flat Textures* resource pack and stays in sync with *Options → Resource Packs*.
+- **Loaded plate on the slot**: the bottom right of a tool's slot shows the loaded Enchantment Plate: the first letter of its name if renamed, otherwise 1 or 2. Toggle it in the settings or with `/megatools plate_indicator true|false`.
+- **Load a plate from the menu**: hover an Enchantment Plate in the tool menu and press the swap key (**R**) to load it. The menu stays open.
+- Block tag `megatools:brushable` for modded brushable blocks (Witchery's suspicious graveyard dirt by default).
+
+### Fixed
+- **Brush** works on everything a vanilla brush works on, including renamed or modded suspicious blocks such as Lootr's *Sand* and *Gravel* in ocean ruins.
+- Combining two tools in an anvil, grindstone or crafting grid destroyed the second tool's contents; tools can no longer be combined.
+- The tool menu could write its contents into a tool that replaced the open one.
+- Plates: merging equal levels lowered levels above the maximum; levels now go up to each enchantment's maximum level.
+
+### Changed
+- A dropped swapped-out tool (Q or on death) keeps the paxel or Mega Tool inside and despawns like any item; it doesn't burn if that tool is fireproof, and can't be destroyed if it is a Mega Tool.
+- A dropped Mega Tool can't be destroyed by explosions or cactus; it still despawns.
+- Mega Tool tooltip: "Indestructible - Instant Mining".
+- Shorter tooltips in the tool menu.
+- Guide: clearer Support Tool, Paxel and Tool Storage pages; the Enchantment Plates page shows where the plates go, the gold frame, the switch key, loading a plate with the swap key and a picture of the loaded plate on the slot; with Allthemodium, the Mega Tool page notes the upgrades needed for vibranium and unobtainium ores.
+- Held light does no chunk tracking while it is switched off.
+- Delayed Break limits (1-200) are shared by the config, command and slider.
+- Source comments cleaned up.
+- Guide: notes on combining tools, Mega Tool repair and dropping swapped-out tools; settings and config pages corrected.
+
 ## v1.3
 
 Clients and servers must both run v1.3.

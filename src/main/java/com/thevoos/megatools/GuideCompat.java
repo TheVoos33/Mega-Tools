@@ -11,10 +11,8 @@ import net.minecraftforge.fml.ModList;
 import java.lang.reflect.Method;
 
 /**
- * Optional GuideME support. Mega Tools never needs GuideME: the guide itself is data driven
- * (assets/megatools/guideme_guides/guide.json + the pages in assets/megatools/guides/megatools/guide/),
- * which GuideME loads when it is installed and which is ignored otherwise. Java code only checks whether
- * GuideME is present and calls its public API by reflection, so there is no compile or runtime dependency.
+ * Optional GuideME integration. The guide itself is data driven and loaded by GuideME when present;
+ * this class only detects GuideME and calls its API by reflection, so there is no hard dependency.
  */
 public final class GuideCompat
 {
@@ -34,7 +32,7 @@ public final class GuideCompat
         return loaded;
     }
 
-    /** The Mega Tools guide book: GuideME's generic guide item with our guide id (NBT "guideId"), or EMPTY without GuideME. */
+    /** Returns the Mega Tools guide book, or EMPTY without GuideME. */
     public static ItemStack createGuideItem()
     {
         if (!isLoaded())
@@ -47,7 +45,7 @@ public final class GuideCompat
         return stack;
     }
 
-    /** Opens the Mega Tools guide at {@code page} (e.g. "tool_menu.md"), or its start page if null. */
+    /** Opens the guide at {@code page} (for example "tool_menu.md"), or at its start page if null. */
     public static void open(Player player, String page)
     {
         if (!isLoaded())
