@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "actuallyadditions"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "type": "neoforge:components",
+      "items": "actuallyadditions:netherite_aiot",
+      "components": {
+        "minecraft:damage": 0,
+        "minecraft:enchantments": {}
+      }
+    }
+  ],
+  "result": {
+    "id": "megatools:netherite_head",
+    "count": 1
+  }
+}

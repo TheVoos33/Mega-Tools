@@ -503,7 +503,10 @@ public class ToolScreen extends AbstractContainerScreen<ToolMenu>
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY)
     {
-        return settings != null || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        if (settings == null)
+            return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        settings.mouseScrolled(mouseX, mouseY, scrollY);
+        return true;
     }
 
     @Override

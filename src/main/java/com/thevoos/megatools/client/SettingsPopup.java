@@ -8,7 +8,11 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -29,8 +33,8 @@ final class SettingsPopup
     private static final int ROW_GAP = 4;
     private static final int TITLE_H = 20;
     private static final int LABEL_COLOR = 0x404040;
-    /** Z offset above the tool menu and its items. */
-    private static final float DEPTH = 300.0F;
+    /** Z offset above the tool menu and its item counts and durability bars, which are drawn at 300. */
+    private static final float DEPTH = 400.0F;
 
     private final List<AbstractWidget> widgets = new ArrayList<>();
     /** Tooltip text per widget. */
@@ -38,6 +42,9 @@ final class SettingsPopup
     private final MenuStyle openedWith;
     private final Runnable close;
     private @Nullable AbstractWidget focused;
+    private DelaySlider delay;
+    /** Hides the slider's tooltip after a click or scroll on it, until the mouse leaves it. */
+    private boolean delayTooltipHidden;
     /** Shown as Classic while the config says ASK. */
     private final MenuStyle initialMenuStyle = Config.MENU_STYLE.get() == MenuStyle.ICONS ? MenuStyle.ICONS : MenuStyle.CLASSIC;
     private MenuStyle menuStyle = initialMenuStyle;
@@ -93,7 +100,8 @@ final class SettingsPopup
                         (button, value) -> animation = value), "gui.megatools.settings.animation.desc");
         cursor += BUTTON_H + ROW_GAP;
 
-        add(new DelaySlider(x + PAD, cursor, innerW, BUTTON_H), "gui.megatools.settings.delay.desc");
+        delay = new DelaySlider(x + PAD, cursor, innerW, BUTTON_H);
+        add(delay, "gui.megatools.settings.delay.desc");
         cursor += BUTTON_H + ROW_GAP;
 
         add(CycleButton.builder(SettingsPopup::onOffName)
@@ -186,21 +194,31 @@ final class SettingsPopup
             if (widget.mouseClicked(mouseX, mouseY, button))
             {
                 setFocused(widget);
+                if (widget == delay)
+                    delayTooltipHidden = true;
                 return;
             }
         setFocused(null);
     }
 
+    /** Passes the release to the clicked widget only, as vanilla screens do. */
     void mouseReleased(double mouseX, double mouseY, int button)
     {
-        for (AbstractWidget widget : widgets)
-            widget.mouseReleased(mouseX, mouseY, button);
+        if (focused != null)
+            focused.mouseReleased(mouseX, mouseY, button);
     }
 
     void mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY)
     {
         if (focused != null)
             focused.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    /** Scrolls the Delayed Break slider when the mouse is over it. */
+    void mouseScrolled(double mouseX, double mouseY, double amount)
+    {
+        if (delay.isMouseOver(mouseX, mouseY) && delay.scroll(amount))
+            delayTooltipHidden = true;
     }
 
     void keyPressed(int keyCode, int scanCode, int modifiers)
@@ -220,6 +238,7 @@ final class SettingsPopup
 
     void render(GuiGraphics graphics, Font font, int screenW, int screenH, int mouseX, int mouseY, float partialTick)
     {
+        graphics.flush(); // durability bars ignore depth, so draw them before the popup
         graphics.pose().pushPose();
         graphics.pose().translate(0.0F, 0.0F, DEPTH);
         graphics.fill(0, 0, screenW, screenH, 0x90000000); // dims the menu behind
@@ -230,9 +249,11 @@ final class SettingsPopup
         for (AbstractWidget widget : widgets)
             widget.render(graphics, mouseX, mouseY, partialTick);
 
+        if (!delay.isMouseOver(mouseX, mouseY))
+            delayTooltipHidden = false;
         // tooltip of the widget under the mouse
         for (AbstractWidget widget : widgets)
-            if (widget.isMouseOver(mouseX, mouseY) && tooltips.containsKey(widget))
+            if (widget.isMouseOver(mouseX, mouseY) && tooltips.containsKey(widget) && !(widget == delay && delayTooltipHidden))
                 graphics.renderTooltip(font, font.split(tooltips.get(widget), 200), mouseX, mouseY);
         graphics.pose().popPose();
     }
@@ -268,6 +289,25 @@ final class SettingsPopup
         protected void applyValue()
         {
             delayTicks = ticks();
+        }
+
+        /** Moves the delay one tick per scroll step; returns whether it scrolled. */
+        boolean scroll(double amount)
+        {
+            if (amount == 0)
+                return false;
+            int ticks = Mth.clamp(ticks() + (amount > 0 ? 1 : -1), MIN, MAX);
+            value = (ticks - MIN) / (double) (MAX - MIN);
+            applyValue();
+            updateMessage();
+            return true;
+        }
+
+        /** Plays the click on press too; vanilla sliders only click on release. */
+        @Override
+        public void playDownSound(SoundManager soundManager)
+        {
+            soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         }
     }
 }
