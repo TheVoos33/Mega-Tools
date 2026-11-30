@@ -1,0 +1,20 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "actuallyadditions"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "type": "forge:partial_nbt",
+      "item": "megatools:stone_paxel",
+      "nbt": "{Damage:0}"
+    }
+  ],
+  "result": {
+    "item": "actuallyadditions:stone_aiot"
+  }
+}

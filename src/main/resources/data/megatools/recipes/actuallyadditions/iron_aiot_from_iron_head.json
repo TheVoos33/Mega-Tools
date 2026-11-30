@@ -1,0 +1,18 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "actuallyadditions"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "megatools:iron_head"
+    }
+  ],
+  "result": {
+    "item": "actuallyadditions:iron_aiot"
+  }
+}

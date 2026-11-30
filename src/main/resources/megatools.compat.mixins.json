@@ -6,6 +6,9 @@
   "mixins": [
     "PickleTweaksGridRepairMixin"
   ],
+  "client": [
+    "SophisticatedInteractionsMixin"
+  ],
   "injectors": {
     "defaultRequire": 0
   }

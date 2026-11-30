@@ -18,6 +18,8 @@ Clients and servers must both run v1.4.
 - The tool menu could write its contents into a tool that replaced the open one.
 - ExtendedAE's ME Wireless Setup Kit wasn't in the default storage whitelist (wrong mod id). Existing `megatools-storage-whitelist.json` files keep the old entry; delete the file to regenerate it.
 - Plates: merging equal levels lowered levels above the maximum; levels now go up to each enchantment's maximum level.
+- With Actually Additions, crafting the Stone Paxel or a head could give an AIOT instead, since both use the same recipe. An undamaged AIOT alone in a crafting grid now swaps for the paxel or head, and back.
+- Sophisticated Inventory Interactions no longer adds its search and sort buttons to the Mega Tools menus, where they covered the settings and guide buttons.
 - A swapped-out tool that broke (such as shears on a sheep, pumpkin or beehive) lost the paxel or Mega Tool inside it; the tool now comes back.
 
 ### Changed

@@ -25,7 +25,7 @@ message above the hotbar shows the new state.
 ## Settings
 
 Click the gear in the title bar of any tool menu to open your settings: the tool menu (Classic or Compact),
-the Mega Tool animation, the Delayed Break delay, one-hit hard blocks, the plate on the tool's slot and the tool look (3D models or flat textures). Changes are saved
+the Mega Tool animation, the Delayed Break delay, one-hit hard blocks, the plate on the tool's slot and the tool look (3D models or flat textures). To change the delay by one tick, scroll the mouse wheel over its slider. Changes are saved
 when you click Done; Esc or a click outside the settings cancels them. Changing the tool look reloads the resources once. The held tool light and the tool stats are in the files in the config folder.
 
 ## Chat commands
