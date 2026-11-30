@@ -11,7 +11,9 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -35,6 +37,10 @@ final class SettingsPopup
     private final MenuStyle openedWith;
     private final Runnable close;
     private @Nullable AbstractWidget focused;
+    private DelaySlider delay;
+    /** Hides the slider's tooltip after a click or scroll on it, until the mouse leaves it. */
+    private boolean delayTooltipHidden;
+    private final Tooltip delayTooltip = Tooltip.create(Component.translatable("gui.megatools.settings.delay.desc"));
     /** Shown as Classic while the config says ASK. */
     private final MenuStyle initialMenuStyle = Config.MENU_STYLE.get() == MenuStyle.ICONS ? MenuStyle.ICONS : MenuStyle.CLASSIC;
     private MenuStyle menuStyle = initialMenuStyle;
@@ -89,8 +95,7 @@ final class SettingsPopup
                         (button, value) -> animation = value));
         cursor += BUTTON_H + ROW_GAP;
 
-        DelaySlider delay = new DelaySlider(x + PAD, cursor, innerW, BUTTON_H);
-        delay.setTooltip(Tooltip.create(Component.translatable("gui.megatools.settings.delay.desc")));
+        delay = new DelaySlider(x + PAD, cursor, innerW, BUTTON_H);
         widgets.add(delay);
         cursor += BUTTON_H + ROW_GAP;
 
@@ -178,21 +183,31 @@ final class SettingsPopup
             if (widget.mouseClicked(event, doubleClick))
             {
                 setFocused(widget);
+                if (widget == delay)
+                    delayTooltipHidden = true;
                 return;
             }
         setFocused(null);
     }
 
+    /** Passes the release to the clicked widget only, as vanilla screens do. */
     void mouseReleased(MouseButtonEvent event)
     {
-        for (AbstractWidget widget : widgets)
-            widget.mouseReleased(event);
+        if (focused != null)
+            focused.mouseReleased(event);
     }
 
     void mouseDragged(MouseButtonEvent event, double dx, double dy)
     {
         if (focused != null)
             focused.mouseDragged(event, dx, dy);
+    }
+
+    /** Scrolls the Delayed Break slider when the mouse is over it. */
+    void mouseScrolled(double mouseX, double mouseY, double amount)
+    {
+        if (delay.isMouseOver(mouseX, mouseY) && delay.scroll(amount))
+            delayTooltipHidden = true;
     }
 
     void keyPressed(KeyEvent event)
@@ -216,6 +231,9 @@ final class SettingsPopup
         ToolScreen.drawPanel(graphics, x, y, w, h);
         Component title = Component.translatable("gui.megatools.settings");
         graphics.text(font, title, x + (w - font.width(title)) / 2, y + 7, LABEL_COLOR, false);
+        if (!delay.isMouseOver(mouseX, mouseY))
+            delayTooltipHidden = false;
+        delay.setTooltip(delayTooltipHidden ? null : delayTooltip);
         for (AbstractWidget widget : widgets)
             widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
@@ -251,6 +269,25 @@ final class SettingsPopup
         protected void applyValue()
         {
             delayTicks = ticks();
+        }
+
+        /** Moves the delay one tick per scroll step; returns whether it scrolled. */
+        boolean scroll(double amount)
+        {
+            if (amount == 0)
+                return false;
+            int ticks = Mth.clamp(ticks() + (amount > 0 ? 1 : -1), MIN, MAX);
+            value = (ticks - MIN) / (double) (MAX - MIN);
+            applyValue();
+            updateMessage();
+            return true;
+        }
+
+        /** Plays the click on press too; vanilla sliders only click on release. */
+        @Override
+        public void playDownSound(SoundManager soundManager)
+        {
+            AbstractWidget.playButtonClickSound(soundManager);
         }
     }
 }
