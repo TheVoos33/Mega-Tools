@@ -17,7 +17,7 @@ The README has a full example for every file.
 | megatools-startup.toml | Tool stats (restart needed, same file on client and server) |
 | megatools-common.toml | Hold delay, one-hit hard blocks, menu style, held light, Mega Tool animation, plate indicator |
 | megatools-storage-whitelist.json | Extra items allowed in tool storage |
-| megatools-tool-aliases.json | Auto-swap across mods |
+| megatools-tool-aliases.json | Auto-swap across groups of mods ([ae2, extendedae, advanced_ae], [create, aeronautics] etc) |
 | megatools-default-rules.json | Default custom rules |
 
 ## Tags
@@ -42,6 +42,5 @@ The README has a full example for every file.
 
 ## Mega Tool animation
 
-The Mega Tool animation is a config option (megaToolAnimation in config/megatools-common.toml, POKE or
-VANILLA), no longer a resource pack file. The assets/megatools/mega_tool_animation.json of older versions
-is ignored.
+Set with `megaToolAnimation` (POKE or VANILLA) in megatools-common.toml. The old
+assets/megatools/mega_tool_animation.json is ignored.
