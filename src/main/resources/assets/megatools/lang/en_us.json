@@ -212,7 +212,7 @@
   "pack.megatools.flat_textures": "Mega Tools Flat Textures",
   "gui.megatools.settings.one_hit_hard_blocks": "One-hit hard blocks",
   "gui.megatools.settings.one_hit_hard_blocks.desc": "Hard blocks no tool is right for, such as reinforced deepslate and trial spawners. On: the Mega Tool breaks them in one hit. Off: they mine like with an empty hand",
-  "gui.megatools.settings.plate_indicator": "Plate on slot",
+  "gui.megatools.settings.plate_indicator": "Enchantment indicator",
   "gui.megatools.settings.plate_indicator.desc": "Show the loaded enchantment plate on the tool's slot",
   "command.megatools.plate_indicator": "Loaded plate on the tool's slot: %s",
   "megatools.configuration.plateIndicator": "Loaded plate on the tool's slot",

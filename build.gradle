@@ -79,6 +79,15 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // Opens the guide on the title screen and reloads its pages from src/ when they are saved.
+        guide {
+            client()
+
+            systemProperty 'guideme.showOnStartup', "${project.mod_id}:guide"
+            systemProperty "guideme.${project.mod_id}.guide.sources",
+                    file("src/main/resources/assets/${project.mod_id}/guides/${project.mod_id}/guide").absolutePath
+        }
+
         server {
             server()
             gameDirectory = project.file('runServer')

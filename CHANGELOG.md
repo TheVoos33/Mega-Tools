@@ -5,9 +5,9 @@
 Clients and servers must both run v1.4.
 
 ### Added
-- **Settings button** (gear) in every tool menu: tool menu style, Mega Tool animation, Delayed Break delay, one-hit hard blocks, plate on slot and tool look in one place. Changes are saved with *Done*; *Esc* or clicking outside cancels them.
+- **Settings button** (gear) in every tool menu: tool menu style, Mega Tool animation, Delayed Break delay, one-hit hard blocks, enchantment indicator and tool look in one place. Changes are saved with *Done*; *Esc* or clicking outside cancels them.
 - **Tool look** setting: 3D models or flat textures. It switches the built-in *Mega Tools Flat Textures* resource pack and stays in sync with *Options → Resource Packs*.
-- **Loaded plate on the slot**: the bottom right of a tool's slot shows the loaded Enchantment Plate: the first letter of its name if renamed, otherwise 1 or 2. Toggle it in the settings or with `/megatools plate_indicator true|false`.
+- **Enchantment plate indicator**: the bottom right of a tool's slot shows the loaded Enchantment Plate: the first letter of its name if renamed, otherwise 1 or 2. Toggle it in the settings or with `/megatools plate_indicator true|false`.
 - **Load a plate from the menu**: hover an Enchantment Plate in the tool menu and press the swap key (**R** by default) to load it. The menu stays open.
 - Block tag `megatools:brushable` for modded brushable blocks (Witchery's suspicious graveyard dirt by default).
 - **One-hit hard blocks** setting (settings, config and `/megatools one_hit_hard_blocks true|false`): switch it off to mine hard blocks no tool is right for, such as reinforced deepslate, trial spawners and vaults, like with an empty hand instead of in one hit. Each player's own choice, also on a server.
@@ -35,6 +35,8 @@ Clients and servers must both run v1.4.
 - Source comments cleaned up.
 - Guide: tool pictures follow the selected tool look, the auto-swap picture no longer shows a fixed key, the tool menu pictures (also in the menu style picker) show the settings and guide buttons, and the Allthemodium page is shorter.
 - Guide: notes on combining tools, Mega Tool repair and dropping swapped-out tools; settings and config pages corrected.
+- Guide: the main page has a TLDR with the goal of the mod and a short overview of every feature; every page is shorter, the Custom Rules picture shows the *Save the file* button, and the settings page has a picture of the Settings menu.
+- README: the player sections follow the in-game guide; the modpack developer section keeps every example.
 
 ## v1.3
 

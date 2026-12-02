@@ -14,9 +14,9 @@ item_ids:
 
 Put it in a tool's Support Tool slot to unlock:
 
-* **Shear**: allows the tool to work as shears on mobs, leaves, vines or anything else shears can be used on.
-* **Brush**: allows the tool to work as a brush on suspicious blocks, armadillos or anything else a brush can be used on.
-* **Ignite**: allows the tool to work as a flint and steel to light fires, campfires or TNT.
+* **Shear**: works as shears on sheep and other mobs, leaves, vines and anything else shears work on.
+* **Brush**: works as a brush on suspicious blocks, armadillos and anything else a brush works on.
+* **Ignite**: works as a flint and steel to light fires, campfires and TNT.
 
 ## Crafting
 
