@@ -24,14 +24,14 @@ The tools can't be enchanted directly. Enchant a plate instead and load it into 
   example between Silk Touch and Fortune. The gold frame moves to that plate.
 * In the tool menu, hover a plate and press <KeyBind id="key.megatools.swap_tool" /> to swap to it. The menu stays open.
 
-## Loaded plate on the slot
+## Enchantment plate indicator
 
 The tool's slot in the hotbar and inventories shows the loaded plate in gold: the first letter of its name if you
 renamed it in an anvil (**F** for "Fortune", **S** for "Silk Touch"), otherwise its slot number, **1** or **2**.
 
 ![Tools in the hotbar showing their loaded plates: F, S, 1 and 2](plate_hotbar.png)
 
-Turn it off with **Plate on slot** in the settings (gear button in the tool menu) or `/megatools plate_indicator false`.
+Turn it off with **Enchantment indicator** in the settings (gear button in the tool menu) or `/megatools plate_indicator false`.
 
 ## Crafting
 

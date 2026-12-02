@@ -18,18 +18,35 @@
   <img src="https://i.imgur.com/wxQYga8.png" width="64" alt="Mega Tool">
 </p>
 
-- **[Paxels](#paxels)**: pickaxe, axe, shovel, hoe and sword in one item.
-- **[Mega Tool](#the-mega-tool)**: breaks any block instantly and never wears out.
-- Every tool has a [menu](#the-tool-menu) with ability toggles, a torch slot, two Enchantment Plates and, from iron up, storage for your other tools.
+### TLDR
 
-Hold a tool and press **Ctrl + R** to open its menu.
+Mega Tools aims to solve end-game Minecraft frustrations around inventory management and tools. Instead of a hotbar full of pickaxes, shovels, swords, shears and wrenches, you carry one tool that does it all.
 
-With GuideME installed, Mega Tools has an in-game guide with the same pages as this README. Open it with the **?** button in a tool menu, or craft it from a book and an iron ingot.
+### The goal
 
-## Pages
+One tool and one hotbar slot, from your first stone tool to the end game. Every feature exists to keep your inventory free and to stop you switching items by hand. Mega Tools aims to do all of this in a completely seamless and frictionless way, so the tool works for you without getting in your way.
+
+### Features
+
+* **[Paxels](#paxels)**: a pickaxe, axe, shovel, hoe and sword in one item, from stone to netherite.
+* **[Mega Tool](#the-mega-tool)**: the end-game upgrade. Breaks any block in one hit and never wears out.
+* **[Tool menu](#the-tool-menu)**: one menu per tool for its abilities, torches, plates and stored tools.
+* **[Tool storage](#tool-storage-and-auto-swap)**: keeps your other tools, such as wrenches from tech mods, inside the paxel instead of your inventory.
+* **[Auto-swap](#tool-storage-and-auto-swap)**: look at a block from another mod and swap to the right stored tool with one key, then swap back.
+* **[Enchantment Plates](#enchantment-plates)**: two sets of enchantments on one tool, such as Silk Touch and Fortune, switched with one key instead of carrying two tools.
+* **[Torches and light](#torches-and-light)**: the tool lights the area around you and places torches, so no torch stack takes up a slot.
+* **[Support Tool](#support-tool)**: lets the tool work as shears, a brush and a flint and steel.
+* **[Never breaks](#durability-and-repair)**: paxels stop working at 1 durability instead of breaking, so nothing stored inside is ever lost.
+
+Hold a tool and press **Ctrl + R** to open its menu. The sections below show how each feature works.
+
+With **GuideME** installed, the same guide is in the game: open it with the **?** button in a tool menu, or craft it from a book and an iron ingot.
+
+### Contents
 
 - [Paxels](#paxels)
 - [The Mega Tool](#the-mega-tool)
+- [Allthemodium upgrades](#allthemodium-upgrades)
 - [The tool menu](#the-tool-menu)
 - [Support Tool](#support-tool)
 - [Enchantment Plates](#enchantment-plates)
@@ -50,59 +67,58 @@ With GuideME installed, Mega Tools has an in-game guide with the same pages as t
   <img src="https://i.imgur.com/jj4Thho.png" width="64" alt="Netherite Paxel">
 </p>
 
-- Mines everything a pickaxe, axe, shovel and hoe can, **20% faster** than a pickaxe of the same material. Blocks that need a better tier still drop nothing, just like with vanilla tools.
-- Cuts cobwebs and fights like a sword, with sweeping attacks.
+* Mines everything a pickaxe, axe, shovel and hoe can, 20% faster than a pickaxe of the same material.
+* Cuts cobwebs and fights like a sword, with sweeping attacks.
 
-| | Stone Paxel | Iron Paxel | Diamond Paxel | Netherite Paxel |
-|---|:-:|:-:|:-:|:-:|
-| **Attack damage** | 10 | 14 | 18 | 22 |
-| **Attack speed** | 1.6 | 2.0 | 2.5 | 3.0 |
-| **Durability** | 655 | 1,616 | 8,171 | 10,155 |
-| **Tool storage** | – | 9 slots | 18 slots | 27 slots |
+| | Stone | Iron | Diamond | Netherite |
+|---|---|---|---|---|
+| Attack damage | 10 | 14 | 18 | 22 |
+| Attack speed | 1.6 | 2.0 | 2.5 | 3.0 |
+| Durability | 655 | 1616 | 8171 | 10155 |
+| Tool storage | none | 9 slots | 18 slots | 27 slots |
 
-The Netherite Paxel doesn't burn in fire or lava, like netherite tools.
-
-Every paxel also has a **Support Tool slot**, **two Enchantment Plate slots** and a **torch slot** (up to 256 torches).
+These are the default stats; a modpack can change them. The Netherite Paxel doesn't burn, like netherite tools.
 
 ### Right-click abilities
 
-Right-click a block to use them. Each one is switched on or off in the [tool menu](#the-tool-menu).
+Each one is switched on or off in the [tool menu](#the-tool-menu).
 
-| Ability | What it does |
-|---|---|
-| **Place Torch** | Places a torch from the tool's torch slot. *Off by default.* |
-| **Strip** | Strips logs and wood, scrapes and removes wax from copper. |
-| **Path** | Turns grass and dirt into paths, puts out campfires. |
-| **Till** | Turns grass and dirt into farmland. Sneak while right-clicking to till instead of making a path. |
-| **Shear / Brush / Ignite** | Shears, brush and flint and steel abilities. Need a [Support Tool](#support-tool). |
-
-If more than one ability fits a block, the first one in the table is used, so a switched-on Place Torch comes before Strip, Path and Till. Brushing suspicious blocks and lighting TNT (also modded TNT, such as Applied Energistics 2's Tiny TNT) always come first.
+* **Place Torch**: places a torch from the torch slot. Off by default. When on, it comes before Strip, Path and Till.
+* **Strip**: strips logs and wood, scrapes copper.
+* **Path**: grass and dirt to paths.
+* **Till**: grass and dirt to farmland (sneak to till first).
+* **Shear**: tool acts as shears ([Support Tool](#support-tool) required).
+* **Brush**: tool acts as a brush ([Support Tool](#support-tool) required).
+* **Ignite**: tool acts as a flint and steel ([Support Tool](#support-tool) required).
 
 ### Break and Attack
 
-Every paxel and the Mega Tool has two more buttons in the [tool menu](#the-tool-menu), both on by default:
-
-- **Break.** Switch it off and the tool only breaks blocks your empty hand breaks in one hit (torches, crops, sugar cane, flowers...), in any game mode. In survival, left-click actions on blocks (such as taking items out of drawers) still work.
-- **Attack.** Switch it off and the tool does not hit mobs or players, so it does no damage. Things you hit to pick up or remove (item frames, paintings, boats, minecarts, armor stands) can still be hit.
-
-Right-click abilities, tool storage and auto-swap keep working either way, so a tool can be made safe to carry around a base or to use only as a wrench holder.
+* **Break** off: the tool only breaks what your hand breaks in one hit, like torches, crops and sugar cane.
+* **Attack** off: the tool doesn't hurt mobs or players.
 
 ### Crafting
 
-Recipes marked *shapeless* can be placed in any arrangement.
-
 <table>
   <tr>
-    <td align="center" colspan="2"><img src="https://i.imgur.com/3cyEBNd.png" width="380"><br><b>Stone Paxel</b> <i>(shapeless)</i><br>Stone sword, axe, pickaxe, shovel and hoe</td>
+    <td align="center"><img src="https://i.imgur.com/3cyEBNd.png" width="380"><br><b>Stone Paxel</b> <i>(shapeless)</i><br>Stone sword, axe, pickaxe, shovel and hoe</td>
   </tr>
+</table>
+
+<table>
   <tr>
     <td align="center"><img src="https://i.imgur.com/HEipIYD.png" width="380"><br><b>Iron Head</b> <i>(shapeless)</i><br>Iron sword, axe, pickaxe, shovel and hoe</td>
     <td align="center"><img src="https://i.imgur.com/46UpBXU.png" width="380"><br><b>Iron Paxel</b><br>Iron Head, chest and leather</td>
   </tr>
+</table>
+
+<table>
   <tr>
     <td align="center"><img src="https://i.imgur.com/BYwzvjK.png" width="380"><br><b>Diamond Head</b> <i>(shapeless)</i><br>Diamond sword, axe, pickaxe, shovel and hoe</td>
     <td align="center"><img src="https://i.imgur.com/fnwJ0zZ.png" width="380"><br><b>Diamond Paxel</b><br>Diamond Head, chest and leather</td>
   </tr>
+</table>
+
+<table>
   <tr>
     <td align="center"><img src="https://i.imgur.com/0wpBcgq.png" width="380"><br><b>Netherite Head</b> <i>(shapeless)</i><br>Netherite sword, axe, pickaxe, shovel and hoe</td>
     <td align="center"><img src="https://i.imgur.com/3B47Zza.png" width="380"><br><b>Netherite Paxel</b><br>Netherite Head, chest and leather</td>
@@ -113,86 +129,94 @@ Recipes marked *shapeless* can be placed in any arrangement.
 
 ## The Mega Tool
 
-<img src="https://i.imgur.com/wxQYga8.png" width="96" align="right">
+<p align="center">
+  <img src="https://i.imgur.com/wxQYga8.png" width="96" alt="Mega Tool">
+</p>
 
-- **Instant mining.** Breaks every block in one hit, and counts as the right tool for every block, so everything drops. Unbreakable blocks such as bedrock stay unbreakable. Blocks in the `megatools:not_mineable` tag are the exception: there the Mega Tool works like an empty hand. Hard blocks that no tool is right for, such as reinforced deepslate, trial spawners and vaults, also break in one hit unless you switch off **One-hit hard blocks** in the [settings](#settings). Flying, swimming and other mods' mining speed changes make no difference.
-- **Delayed Break.** While you **hold** left click, the Mega Tool pauses briefly between blocks so you don't dig further than you meant to. Every new click still breaks a block immediately. Switch it off in the [tool menu](#the-tool-menu) to break as fast as you can aim. The pause length can be changed in the [settings](#settings).
-- **Never wears out.** When dropped it can't burn, blow up or be destroyed by cactus, but still despawns like any item.
-- **Attack damage 28**, attack speed 3.5 and **36 slots** of [tool storage](#tool-storage-and-auto-swap).
-- Has every [paxel ability](#right-click-abilities).
+* Breaks every block in one hit and is the right tool for every block, so everything drops.
+* Hard blocks no tool is right for, such as reinforced deepslate and trial spawners, also break in one hit. Switch off **One-hit hard blocks** in the [settings](#controls-and-settings) to mine them like an empty hand.
+* **Delayed Break**: a short pause between blocks while you hold left click, so you don't accidentally break multiple blocks with a single click. A new click always breaks at once, so clicking multiple times skips the delay. Switch it off in the [tool menu](#the-tool-menu) to have no delay at all.
+* Never wears out. When dropped it can't burn, blow up or be destroyed by cactus, but still despawns like any item.
+* Attack damage 28 and attack speed 3.5 (defaults), 36 slots of [tool storage](#tool-storage-and-auto-swap).
+* Has every paxel ability.
 
 ### Crafting
 
-The Mega Tool is an upgrade of the [Netherite Paxel](#paxels) in a smithing table. Everything stored in the paxel moves over: tools, Enchantment Plates, torches, the Support Tool, settings and custom rules.
+The Mega Tool is an upgrade of the [Netherite Paxel](#paxels). Everything in the paxel moves over: stored tools, Enchantment Plates, torches, the Support Tool, settings and custom rules.
 
 <table>
   <tr>
-    <td align="center"><img src="https://i.imgur.com/X7n2LnH.png" width="380"><br><b>Mega Tool Core</b><br>Nether Star, Dragon Head and Sculk Shrieker down the middle (top to bottom), Dragon's Breath in the four corners</td>
+    <td align="center"><img src="https://i.imgur.com/X7n2LnH.png" width="380"><br><b>Mega Tool Core</b><br>Nether Star, Dragon Head and Sculk Shrieker down the middle, Dragon's Breath in the corners</td>
     <td align="center"><img src="https://i.imgur.com/v4rKf4g.png" width="380"><br><b>Mega Tool</b> <i>(smithing table)</i><br>Netherite Paxel and Mega Tool Core, no template</td>
   </tr>
 </table>
 
-### Allthemodium upgrades
+---
 
-These three tiers only exist when the **Allthemodium** mod is installed; without it they can't be seen or crafted. Upgrade the Mega Tool in a **smithing table**, one tier at a time. The upgrade keeps everything: stored tools, Enchantment Plates, torches, the Support Tool, settings and custom rules. Every tier works exactly like the Mega Tool (attack speed 3.5, 36 slots), with more attack damage.
+## Allthemodium upgrades
 
-| Tier | Smithing table | Attack damage | Right tool for |
-|---|---|:-:|---|
-| **Mega Tool** | – | 28 | every block except those that need an Allthemodium, Vibranium or Unobtainium tool |
-| **Mega Tool – Allthemodium** | Mega Tool + Allthemodium Upgrade Smithing Template + Allthemodium Ingot | 38 | every block except those that need a Vibranium or Unobtainium tool |
-| **Mega Tool – Vibranium** | Mega Tool – Allthemodium + Vibranium Upgrade Smithing Template + Vibranium Ingot | 48 | every block except those that need an Unobtainium tool |
-| **Mega Tool – Unobtainium** | Mega Tool – Vibranium + Unobtainium Upgrade Smithing Template + Unobtainium Ingot | 60 | every block |
+With the **Allthemodium** mod installed, the [Mega Tool](#the-mega-tool) can be upgraded three times: Mega Tool → **Allthemodium** → **Vibranium** → **Unobtainium**. Without Allthemodium these tools can't be seen or crafted.
 
-The tiers follow Allthemodium's own tool tiers: a block that needs an Allthemodium pickaxe needs at least the Allthemodium Mega Tool. With Allthemodium's own tags, vibranium ore and blocks need the Allthemodium tier, unobtainium ore and blocks the Vibranium tier, and the ancient stone blocks and alloy blocks the Unobtainium tier. On a block its tier is too weak for, a Mega Tool is the wrong tool, as Jade shows: it mines the block at its normal speed instead of in one hit, like a lower-tier pickaxe, and nothing drops. Which blocks need which tier is set by the block tags `megatools:needs_allthemodium_mega_tool`, `megatools:needs_vibranium_mega_tool` and `megatools:needs_unobtainium_mega_tool`.
+* **Everything stays**: stored tools, Enchantment Plates, torches, the Support Tool, settings and custom rules move over to the upgraded tool.
+* Every tier works exactly like the Mega Tool: instant mining, Delayed Break, every paxel ability, 36 slots of [tool storage](#tool-storage-and-auto-swap), attack speed 3.5, never wears out and doesn't burn.
+* Each upgrade adds attack damage and makes the tool the right tool for tougher Allthemodium blocks.
+
+### Attack damage and the right tier for each block
+
+| Tool | Attack damage | Right tool for |
+|---|---|---|
+| Mega Tool | 28 | every block except those that need an Allthemodium, Vibranium or Unobtainium tool |
+| Mega Tool – Allthemodium | 38 | every block except those that need a Vibranium or Unobtainium tool |
+| Mega Tool – Vibranium | 48 | every block except those that need an Unobtainium tool |
+| Mega Tool – Unobtainium | 60 | every block |
+
+The tiers follow Allthemodium's own tool tiers. With Allthemodium's own tags, vibranium ore and blocks need the Allthemodium tier, unobtainium ore and blocks the Vibranium tier, and the ancient stone blocks and alloy blocks the Unobtainium tier.
+
+On a block its tier is too weak for, the tool is the wrong tool, as Jade shows: it mines at normal speed instead of in one hit, like a lower-tier pickaxe, and nothing drops.
+
+Attack damage values are the defaults (`megatools-startup.toml`). Modpack developers can change which blocks need which tier, see [For modpack developers](#for-modpack-developers).
+
+### Recipes
+
+| Upgrade | Smithing table |
+|---|---|
+| Mega Tool – Allthemodium | Mega Tool + Allthemodium Upgrade Smithing Template + Allthemodium Ingot |
+| Mega Tool – Vibranium | Mega Tool – Allthemodium + Vibranium Upgrade Smithing Template + Vibranium Ingot |
+| Mega Tool – Unobtainium | Mega Tool – Vibranium + Unobtainium Upgrade Smithing Template + Unobtainium Ingot |
 
 ---
 
 ## The tool menu
 
-Hold a paxel or the Mega Tool and press **Ctrl + R**.
+Hold a tool and press **Ctrl + R**.
 
 <p align="center">
   <img src="https://i.imgur.com/NEjZVFr.png" width="100%" alt="The Classic (left) and Compact (right) tool menus of the Mega Tool">
 </p>
 
-There are two menu styles, **Classic** (left) and **Compact** (right). Both do exactly the same, and each number marks the same part in both menus.
+There are two menu styles, **Classic** (left) and **Compact** (right). You will be prompted to choose a style when you first open the menu, change it any time in the [settings](#settings). Both do the same, and each number marks the same part in both menus.
 
-| | |
-|:-:|---|
-| **1** | **Name.** Click it to rename the tool, then press Enter. |
-| **2** | **Ability buttons.** Green ✔ = on, red ✖ = off. Row 1: Break and Attack (see [Break and Attack](#break-and-attack)). Row 2: Strip, Path, Till. Row 3: Shear, Brush, Ignite (only shown while a Support Tool is in its slot). Last row: Delayed Break (Mega Tool only) and Place Torch. |
-| **3** | **Support Tool slot.** Unlocks Shear, Brush and Ignite. |
-| **4** | **Torch slot** (up to 256 torches). The small button below it switches the light on or off. |
-| **5** | **Enchantment Plates.** Primary (top) and secondary (bottom). The gold frame marks the loaded plate. |
-| **6** | **Tool storage.** Hover a stored tool and press **R** to close the menu and swap straight to it. |
-| **7** | **Custom Rule.** Opens the [Custom Rules menu](#custom-rules) of this tool, where you choose which blocks pre-select which stored tool. Only on tools with tool storage. |
-
-Shift-clicking an item in your inventory moves it to the right slot automatically. The tool stays in your hotbar while the menu is open, and its slot is locked.
-
-### Classic or Compact
-
-The first time you open a tool menu you are shown both styles and pick one:
-
-- **Classic**: a wide menu, every button with its name on it.
-- **Compact**: as wide as a chest, every button an item icon. A green frame means on; a red frame with the icon dimmed and struck through means off. Hover a button to read its name and what it does. Shear, Brush and Ignite are greyed out until a Support Tool is in its slot.
-
-In the Compact menu the first row is Break, Attack, Delayed Break (Mega Tool only), Strip, Path and Till; the second row is Place Torch, Shear, Brush and Ignite. The four slots on the right are the two Enchantment Plates (top), the torch slot with its light button (bottom left) and the Support Tool slot (bottom right).
-
-Your choice is saved for your game. Change it at any time with the gear button in the tool menu's title bar, under **Mods > Mega Tools > Config > Tool menu style**, or with `menuStyle` in `config/megatools-common.toml` (`CLASSIC`, `ICONS`, or `ASK` to be asked again).
+1. **Title bar**: click the name to rename the tool. The gear opens the [settings](#settings), **?** opens the in-game guide.
+2. **Ability buttons**: toggle each ability on (green) or off (red).
+3. **Support Tool slot**: holds the [Support Tool](#support-tool), which unlocks Shear, Brush and Ignite. It can be removed at any time.
+4. **Torch slot**: holds up to 256 torches. The button below enables or disables the tool lighting your surroundings. Picked up torches automatically go in this slot, placing torches from the tool consumes torches from this slot.
+5. **[Enchantment Plates](#enchantment-plates)**: plates hold enchantments, which are loaded (gold frame) onto the tool. Hover over a plate and press **R** to load it. Press **Alt + R** while holding the tool to swap to the other plate.
+6. **[Tool storage](#tool-storage-and-auto-swap)**: holds wrenches and tools from other mods. Hover a tool and press **R** to swap to it.
+7. **[Custom Rule](#custom-rules)**: customize the interaction logic between blocks and tool pre-selection to fit every need.
 
 ---
 
 ## Support Tool
 
-<img src="https://i.imgur.com/7a9ErY0.png" width="80" align="right">
+<p align="center">
+  <img src="https://i.imgur.com/7a9ErY0.png" width="80" alt="Support Tool">
+</p>
 
-Craft a Support Tool from a flint and steel, a brush and shears, and put it in a tool's **Support Tool slot**. The tool then gains three abilities, each with its own button in the menu:
+Put it in a tool's Support Tool slot to unlock:
 
-- **Shear:** shear sheep, mooshrooms and snow golems; collect leaves and vines; trim cave vines, kelp and weeping or twisting vines so they stop growing. Leaves and wool also mine at shears speed.
-- **Brush:** hold right click on anything a brush works on: suspicious sand and gravel, also when a mod renames them (such as Lootr's *Sand* and *Gravel* in ocean ruins) or adds its own brushable blocks, and brush scutes off armadillos.
-- **Ignite:** light fires and nether portals, campfires, candles and TNT, including modded TNT such as Applied Energistics 2's Tiny TNT (every block that fire sets off).
-
-Taking the Support Tool out removes the abilities again. It works in every paxel and in the Mega Tool.
+* **Shear**: works as shears on sheep and other mobs, leaves, vines and anything else shears work on.
+* **Brush**: works as a brush on suspicious blocks, armadillos and anything else a brush works on.
+* **Ignite**: works as a flint and steel to light fires, campfires and TNT.
 
 ### Crafting
 
@@ -206,20 +230,32 @@ Taking the Support Tool out removes the abilities again. It works in every paxel
 
 ## Enchantment Plates
 
-<img src="https://i.imgur.com/GZwuQWB.png" width="80" align="right">
+<p align="center">
+  <img src="https://i.imgur.com/GZwuQWB.png" width="80" alt="Enchantment Plate">
+</p>
 
-The tools themselves can't be enchanted. You enchant **plates** instead, and the plate loaded in a tool gives it its enchantments.
+The tools can't be enchanted directly. Enchant a plate instead and load it into the tool.
 
-**Enchanting a plate**
-- **Enchanting table:** put in a blank plate, just like a book.
-- **Anvil:** a plate on the left, an enchanted book on the right. Matching levels combine (Efficiency IV + IV = V).
+* Enchant plates in an enchanting table, or combine them with enchanted books in an anvil.
+* Every tool holds two plates, in the two plate slots of the [tool menu](#the-tool-menu) (red box below).
 
-Plates only accept enchantments for swords, pickaxes, axes, shovels, hoes, shears, brushes and flint and steel. Enchantments that don't go together, such as Silk Touch and Fortune, can't be put on the same plate.
+<p align="center">
+  <img src="https://i.imgur.com/pOMHMDq.png" width="492" alt="The tool menu with its two Enchantment Plate slots; the loaded plate has a gold frame">
+</p>
 
-**Two plates per tool.** Every tool holds a primary and a secondary plate. Press **Alt + R** to switch between them, for example from a Silk Touch plate to a Fortune plate. The message above the hotbar shows which plate was loaded. You can also hover a plate in the tool menu and press **R** to load it; the menu stays open. Rename a plate in an anvil to see that name in the message.
+* The plate with the **gold frame** is loaded: the tool has its enchantments.
+* Press **Alt + R** to switch to the enchantments of the other plate, for example between Silk Touch and Fortune. The gold frame moves to that plate.
+* In the tool menu, hover a plate and press **R** to swap to it. The menu stays open.
 
-> [!TIP]
-> If something removes an enchantment from your tool, such as a disenchanting machine from another mod, the loaded plate loses it too.
+### Enchantment plate indicator
+
+The tool's slot in the hotbar and inventories shows the loaded plate in gold: the first letter of its name if you renamed it in an anvil (**F** for "Fortune", **S** for "Silk Touch"), otherwise its slot number, **1** or **2**.
+
+<p align="center">
+  <img src="https://i.imgur.com/R23ZrbM.png" width="435" alt="Tools in the hotbar showing their loaded plates: F, S, 1 and 2">
+</p>
+
+Turn it off with **Enchantment indicator** in the settings (gear button in the tool menu) or `/megatools plate_indicator false`.
 
 ### Crafting
 
@@ -233,192 +269,113 @@ Plates only accept enchantments for swords, pickaxes, axes, shovels, hoes, shear
 
 ## Torches and light
 
-Put **any torch** in the torch slot (up to 256): torches, soul torches, redstone torches and torches from other mods. The light is full brightness whichever torch it is.
+Put any torch in the torch slot (up to 256): torches, soul torches, redstone torches and torches from other mods. The light is full brightness no matter the torch.
 
-- **Light.** While you hold the tool in either hand, the area around you is lit like a torch at full brightness. Use the small button under the torch slot to switch it off.
-- **Place Torch.** Switch it on in the menu, then right-click a block to place a torch from the slot.
-- **Picking up torches.** While a paxel's or Mega Tool's torch slot holds torches, torches of the same kind you pick up go straight into it instead of your inventory. The tool in your main hand fills first, then the off hand, then tools in your inventory; what doesn't fit goes to the inventory. With an empty torch slot, torches are picked up as usual.
+* **Light**: the area around you is lit while you hold the tool.
+* **Place Torch**: right-click a block to place a torch from the slot.
+* **Picking up torches**: torches you pick up go into a tool already holding the same kind: the tool in your hand first, then the off hand, then tools in your inventory. What doesn't fit goes to your inventory.
 
 ### Light blocks or shader light
 
-- **Light blocks** (default): an invisible light block follows you. It is real light, so every player sees it and mobs don't spawn near you.
-- **Shader light**: with an Iris shader pack that supports handheld light, or a dynamic lights mod (Sodium Dynamic Lights, LambDynamicLights, RyoamicLights), that mod lights the held tool instead and no light blocks are placed for you. The light is smoother and follows that mod's own settings, but it is only drawn on your screen and doesn't stop mob spawning. Other players only see it if they have such a mod too.
+* **Light blocks**: active whenever shader light isn't. An invisible light block follows you. It lights up your surroundings, prevents mob spawns and can be seen by other players.
+* **Shader light**: active if a shader or dynamic light mod that renders light for held items like torches is present. The shader or mod renders the light instead, and no invisible light sources follow the player. The light is smoother this way, but only appears on your screen, and does not prevent mob spawns.
 
-Switch the light blocks off with **Held tool light** under *Mods → Mega Tools → Config*, or `heldLight = false` in `config/megatools-common.toml`. Shaders and dynamic lights mods still light the held tool, since they don't need light blocks.
+Switch the light blocks off with **Held tool light** under Mods > Mega Tools > Config, or `heldLight = false` in `config/megatools-common.toml`. Shaders and dynamic lights mods still light the held tool, since they don't need light blocks.
 
-A light block only ever takes the place of air or still water, and it is removed when you move on. While it is there, that spot isn't air: something that needs free space there (a sapling or a crop growing, a machine that checks for air) waits until you have moved away. It is placed without a block place event, so claim and protection mods don't stop it.
+A light block only replaces air or still water and is removed when you move on. Until then, something that needs that space (a growing sapling, some machines) waits until you have moved away.
 
 ---
 
 ## Tool storage and auto-swap
 
-The Iron, Diamond and Netherite Paxel and the Mega Tool can store **9, 18, 27 and 36** other tools: wrenches, shears, screwdrivers, crowbars, configurators, building gadgets, construction sticks and more. Each slot holds one tool. Only items known to be tools are accepted, so the storage can't be used as a backpack. Modpacks can add more (see [which items can be stored](#which-items-can-be-stored)). Paxels, the Mega Tool and Enchantment Plates can never be stored.
-
-> [!NOTE]
-> If a crafting recipe ever uses up one of these tools, everything stored in it (tools, plates, Support Tool and torches) is given back to you.
+The Iron, Diamond and Netherite Paxel and the Mega Tool store **9, 18, 27 and 36** other tools, such as wrenches. Only tools with the `#megatools:storable_item` tag are allowed inside the storage.
 
 ### Auto-swap
 
 <p align="center">
-  <img src="https://i.imgur.com/95QX0x6.png" width="640" alt="Pre-selected tools next to the hotbar">
+  <img src="https://i.imgur.com/KgkVCPO.png" width="640" alt="Pre-selected tools next to the hotbar">
 </p>
 
-1. Look at a block from another mod. Stored tools from the **same mod** are pre-selected and shown next to your hotbar.
-2. Press **R** to swap the paxel for the selected tool. Your paxel is kept safely inside it.
-3. Press **R** again to swap back. The tool returns to its storage slot.
-
-**Swap to the last tool.** Press **Shift + R** to swap to the tool you swapped to last time, no matter what block you are looking at. Press **R** or **Shift + R** to swap back to your paxel. The tool is found even if you moved it to another storage slot.
-
-If several stored tools match, **Shift + scroll** picks between them. Vanilla blocks never pre-select a tool on their own, because the paxel already handles them. If a swapped-out tool breaks, your paxel is given back to you automatically.
+* Look at a block from another mod: its stored tools are shown next to your hotbar.
+* Press **R** to swap to that tool, and again to swap back.
+* A dropped swapped-out tool keeps your paxel or Mega Tool inside: pick it up and swap back. It despawns like any item, won't burn if the tool inside is fireproof and can't be destroyed if it is a Mega Tool.
+* If a swapped-out tool breaks, your paxel or Mega Tool comes back.
+* Press **Shift + R** to swap to the last tool you used.
+* **Shift + scroll** picks between several matching tools.
 
 ### Custom rules
 
-Auto-swap only knows that a tool belongs to the blocks of its own mod. Custom rules let you decide yourself which stored tool is pre-selected for which block: a wrench for every chest, shears for leaves, a Flint and Steel for one special block. They also work on vanilla blocks.
-
-Open the [tool menu](#the-tool-menu) and click **Custom Rule** above the tool storage.
+If the default pre-selection behavior does not match your exact needs, you can customize the pre-selection behavior through custom rules. Click **Custom Rule** in the [tool menu](#the-tool-menu) to choose which blocks pre-select a stored tool.
 
 <p align="center">
-  <img src="https://i.imgur.com/gGYzSBW.png" width="560" alt="Custom Rules menu of the Mega Tool">
+  <img src="https://i.imgur.com/bYwIrPW.png" width="560" alt="The Custom Rules menu of the Mega Tool">
 </p>
 
-| | |
-|:-:|---|
-| **1** | **Back.** Returns to the tool menu. |
-| **2** | **Stored tools.** One cell for every kind of tool in the tool storage. Click a tool to select it (gold frame). The small number is how many filters it has. |
-| **3** | **Filters** of the selected tool: up to 18 blocks. The **Whitelist / Blacklist** button above the filter slots switches between the tool's two lists (see [Blacklist](#custom-rules) below). |
-| **4** | **Copy** and **Paste.** Move all rules from one paxel or Mega Tool to another. |
-| | **Save the file** (right of *Inventory*). Writes all rules of this tool to `config/megatools-saved-rules.json`; see [Saving rules to a file](#saving-rules-to-a-file). |
+1. **Back** to the tool menu.
+2. **Stored tools**: select the tool to set rules for.
+3. **Filter slots**: put blocks here. Left-click a filter to match this block, a block tag or the whole mod; right-click to remove it.
+4. **Copy** and **Paste** move all rules to another tool.
 
-**Setting up a rule**
-
-1. **Select the stored tool** the rule is for (**2**).
-2. **Give it a block.** Any of these fills the next free filter slot (**3**):
-   - pick the block up from your inventory and click a filter slot,
-   - Shift-click the block in your inventory,
-   - drag the block from **JEI** onto a filter slot.
-
-   Nothing is used up: the slot only remembers the block, and the item stays where it was.
-3. **Choose what the filter matches.** Left-click a filled slot to go to the next option:
-
-   | Option | Matches | Shown as |
-   |---|---|---|
-   | This block | only that block | plain slot |
-   | Tag | every block that has the chosen block tag, for example `#c:chests` | purple frame and **#** |
-   | Whole mod | every block from the block's mod | blue frame and **@** |
-
-   On a tag filter, **scroll** over the slot to pick which of the block's tags is used. The tooltip lists all of them and marks the chosen one.
-4. **Right-click** a filter to remove it. Clicking a filled slot while holding another block replaces it.
-
-In the picture, the wrench is pre-selected for pistons (this block), for every barrel (tag) and for every block from the furnace's mod (whole mod).
-
-**Blacklist.** Every stored tool has a second list of 18 filters. Click **Whitelist** above the filter slots to switch to the **Blacklist** (the button turns red, and so do the slots); click it again to go back. Blacklist filters are set up exactly like the others (this block, tag or whole mod), but do the opposite: the tool is **not** pre-selected for those blocks, not even because it is from the block's mod.
-
-A whitelist filter still works when it is more exact than the blacklist filter that matches the same block (this block before tag before whole mod; at the same level the whitelist wins). Example: give the Memory Card a blacklist filter for the whole of Applied Energistics 2 and keep its whitelist filters for the P2P tunnels. It is then pre-selected for P2P tunnels and for no other AE2 block, so the wrench comes first everywhere else.
-
-**Using it.** Close the menu and look at a matching block with the paxel or Mega Tool in your hand. The stored tool appears next to your hotbar: press **R** to swap to it.
-
-**Which tool comes first.** If several tools match a block, they are offered in this order, and **Shift + scroll** picks between them:
-
-1. filters for exactly this block,
-2. tag filters,
-3. whole-mod filters,
-4. the automatic same-mod tools.
-
-A tool that a blacklist filter matches is left out of this list (unless a more exact whitelist filter matches too).
-
-**Copying rules to another tool.** Custom rules belong to **one** paxel or Mega Tool. To bring them over, click **Copy**, open the Custom Rules menu of the other tool and click **Paste**. Paste replaces all rules of that tool. A default rule you removed on the first tool is not added again on the second. The copy is kept until you close the game. Rules name the stored tool by its kind, so they work as soon as the same kind of tool is in the other tool's storage, in any slot.
-
-#### Saving rules to a file
-
-**Save the file** writes every custom rule of the tool to `config/megatools-saved-rules.json` (a newer save replaces it). The file has the format of [`megatools-default-rules.json`](#default-rules): rename it to `megatools-default-rules.json`, replacing the old file, and every new paxel or Mega Tool gets these rules as soon as the tool they are for is in its storage. Copy it into another modpack's `config` folder to take your rules along. The chat message after saving has a link that opens the file.
-
-**Good to know**
-
-- A tool that has filters but is no longer in the tool storage is shown faded. Its filters are kept and work again when the tool is put back.
-- Some filters are added for you: the [default rules](#default-rules). They appear the first time the tool they belong to is put in the tool storage. They are normal filters: change or remove them as you like. A default rule you removed does not come back on that tool.
-- **Parts.** Blocks made of parts (cables with attached parts, such as Applied Energistics 2 P2P tunnels and buses, or conduit bundles) have no block item. Use the **part's item** as the filter: it matches while you look at that part. Example: give the Memory Card a filter for each P2P tunnel, and it is pre-selected before the wrench whenever you look at a P2P tunnel. A filter matches whatever item the pick-block key (middle mouse button) gives for the spot you look at. A tag or whole-mod filter still covers every part.
-
+* **Whitelist / Blacklist** switches lists. Blacklist filters (red) stop the tool being pre-selected for those blocks. A more exact whitelist filter still wins: blacklist all of a mod, whitelist one block of it.
+* **Save the file** writes this tool's rules to `config/megatools-saved-rules.json`. Rename it to `megatools-default-rules.json` (replacing the old one) and every new tool gets these rules once the tool they are for is in its storage. Copy the file to another modpack to take your rules along.
 
 ---
 
 ## Durability and repair
 
-Paxels **never break**. At 1 durability a paxel stops working: no mining, fighting or abilities until it is repaired. Its menu, storage and plates still work, so nothing is ever lost.
-
-**8 resources of the tier fully repair a paxel**, and a paxel that isn't fully broken uses fewer. The resources are cobblestone, iron ingots, diamonds and netherite ingots.
+Paxels never break. At 1 durability they stop working until repaired, and nothing stored is lost. 8 resources of the tool's tier repair it fully; a less damaged tool uses fewer. A Mega Tool that a modpack gives durability also stops at 1, but it can only be repaired if the modpack adds a recipe for it. Two tools can't be combined in an anvil, grindstone or crafting grid.
 
 <table>
   <tr>
-    <th></th>
-    <th>One resource</th>
-    <th>Eight resources</th>
-  </tr>
-  <tr>
-    <td align="center"><b>Stone Paxel</b></td>
-    <td align="center"><img src="https://i.imgur.com/ZJlmhWS.png" width="290" alt="Repairing a broken Stone Paxel with one cobblestone"></td>
-    <td align="center"><img src="https://i.imgur.com/OknKdKZ.png" width="290" alt="Repairing a broken Stone Paxel with 8 cobblestone"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Iron Paxel</b></td>
-    <td align="center"><img src="https://i.imgur.com/gpw2un4.png" width="290" alt="Repairing a broken Iron Paxel with one iron ingot"></td>
-    <td align="center"><img src="https://i.imgur.com/vnqA1Au.png" width="290" alt="Repairing a broken Iron Paxel with 8 iron ingots"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Diamond Paxel</b></td>
-    <td align="center"><img src="https://i.imgur.com/lRj0vXm.png" width="290" alt="Repairing a broken Diamond Paxel with one diamond"></td>
-    <td align="center"><img src="https://i.imgur.com/xnnDfGo.png" width="290" alt="Repairing a broken Diamond Paxel with 8 diamonds"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Netherite Paxel</b></td>
-    <td align="center"><img src="https://i.imgur.com/RH7euje.png" width="290" alt="Repairing a broken Netherite Paxel with one netherite ingot"></td>
-    <td align="center"><img src="https://i.imgur.com/kKIu0dV.png" width="290" alt="Repairing a broken Netherite Paxel with 8 netherite ingots"></td>
+    <td align="center"><img src="https://i.imgur.com/OknKdKZ.png" width="380"><br><b>Stone Paxel repair</b><br>8 cobblestone</td>
+    <td align="center"><img src="https://i.imgur.com/vnqA1Au.png" width="380"><br><b>Iron Paxel repair</b><br>8 iron ingots</td>
   </tr>
 </table>
 
-Each resource repairs **1/8** of the paxel's durability. Like any crafting, a craft takes one from every slot that has some: 8 around the paxel repair it fully, resources in 2 slots repair 1/4, and a stack in one slot repairs 1/8 per craft, so it works in the 2x2 inventory grid too. Resources the paxel doesn't need any more stay in the grid. It keeps its name, storage, plates and everything else. Repairing in an anvil with the same resources works too, as does Mending from a plate.
+<table>
+  <tr>
+    <td align="center"><img src="https://i.imgur.com/xnnDfGo.png" width="380"><br><b>Diamond Paxel repair</b><br>8 diamonds</td>
+    <td align="center"><img src="https://i.imgur.com/kKIu0dV.png" width="380"><br><b>Netherite Paxel repair</b><br>8 netherite ingots</td>
+  </tr>
+</table>
 
 ---
 
 ## Controls and settings
 
-| Action | Default key |
+### Current keybinds
+
+| Action | Key |
 |---|---|
 | Open the tool menu | **Ctrl + R** |
-| Switch the loaded Enchantment Plate | **Alt + R** |
-| Swap to the pre-selected tool / swap back | **R** |
-| Swap to the last tool you swapped to | **Shift + R** |
-| Choose between pre-selected tools | **Shift + mouse wheel** |
-| Swap to a stored tool from the menu | Hover it, then **R** |
-| Load an Enchantment Plate from the menu | Hover it, then **R** |
-| Switch one ability on or off (Strip, Path, Till, Shear, Brush, Ignite, Delayed Break, Place Torch, Light, Break, Attack) | *Not bound* |
+| Switch Enchantment Plate | **Alt + R** |
+| Load a plate from the tool menu | Hover it, then **R** |
+| Swap to the pre-selected tool / back | **R** |
+| Swap to the last tool | **Shift + R** |
+| Pick between pre-selected tools | Shift + mouse wheel |
 
-All keys can be changed under *Options → Controls → Key Binds → Mega Tools*. Tooltips always show your current keys.
-
-**Ability keys.** Every switch in the tool menu (and the light button) also has its own key, named *Toggle Strip*, *Toggle Break* and so on. They have no key by default: bind the ones you want. The key only does something while you hold a paxel or Mega Tool in either hand (the main hand first). It switches that ability on the held tool, and the message above the hotbar shows the new state, for example *Break: Disabled*. Shear, Brush and Ignite need a Support Tool in the tool, and Delayed Break exists only on the Mega Tools.
+Every switch in the tool menu also has its own key: *Toggle Strip*, *Toggle Break*, *Toggle Light* and so on. They have no key by default; bind the ones you want under Options > Controls > Key Binds > Mega Tools. The key only works while you hold a paxel or Mega Tool in either hand, and switches that ability only on the current tool in your hand. The message above the hotbar shows the new state.
 
 ### Settings
 
-Click the **gear** in the title bar of any tool menu to open your settings. Your changes are saved when you click **Done**, also on a server; **Esc** or a click outside the settings closes them without changing anything. Changing **Tool look** reloads the resources once.
+Click the gear <img src="https://i.imgur.com/Ltq3o3d.png" width="24" alt="gear"> in the title bar of a tool menu to open the settings. Changes are only applied after pressing **Done**.
 
-| Setting | What it changes |
-|---|---|
-| **Tool menu** | Classic or Compact, see [Classic or Compact](#classic-or-compact). |
-| **Mega Tool animation** | Poke or Vanilla, see [Mega Tool animation](#mega-tool-animation). |
-| **Delayed Break** | Pause between blocks while holding left click with Delayed Break on. Default 10 ticks (half a second). |
-| **One-hit hard blocks** | Whether the Mega Tools break hard blocks that no tool is right for (such as reinforced deepslate, trial spawners and vaults) in one hit. Off: they mine like with an empty hand. Your own choice, also on a server. On by default. |
-| **Plate on slot** | Show the loaded Enchantment Plate at the bottom right of the tool's slot. On by default. |
-| **Tool look** | 3D models or flat textures, see [3D models or flat textures](#3d-models-or-flat-textures). |
+<p align="center">
+  <img src="https://i.imgur.com/HiDd3a9.png" width="420" alt="The Settings menu">
+</p>
 
-The same settings are under *Mods → Mega Tools → Config*, together with two more:
+* **Tool menu**: Classic or Compact.
+* **Mega Tool animation**: **Poke** (the tool turns forward and pokes the block) or **Vanilla** (the normal swing).
+* **Delayed Break**: scroll the mouse wheel over the slider to change it by one tick.
+* **One-hit hard blocks**: Break hard blocks like reinforced deepslate or vaults in one hit or as slowly as with an empty hand.
+* **Enchantment indicator**: the loaded Enchantment Plate is shown on the tool's slot.
+* **Tool look**: 3D models or flat textures. Changing it reloads the resources once.
 
-| Setting | What it changes |
-|---|---|
-| **Held tool light** | Whether a held tool with torches lights the area around you. On a server, the server's setting decides. On by default. |
-| **Tool Stats** | Attack damage, attack speed, durability and mining speed of each tool. A restart is needed after changing these. |
+The same settings except the tool look, plus the held tool light and the tool stats, are under Mods > Mega Tools > Config.
 
-**Tool Stats need permission.** They can only be changed from inside a world you host (singleplayer or open to LAN) with cheats enabled, or as its operator. On a server, the server's own tool stats are always used: server operators change them in the server's `config/megatools-startup.toml` and restart it. If your game's tool stats differ from the server's, you get a chat message when you join, because durability and mining would otherwise look wrong.
+### Chat commands
 
-**Chat commands.** These settings can also be changed in chat. The commands run in your own game: no operator rights or cheats needed, also on a server. They change your `config/megatools-common.toml` right away, without a restart. Type a command without a value to see the current setting.
+The above settings can also be changed with chat commands. Type a command without a value to see the current setting.
 
 | Command | What it changes |
 |---|---|
@@ -428,20 +385,16 @@ The same settings are under *Mods → Mega Tools → Config*, together with two 
 | `/megatools one_hit_hard_blocks true` or `false` | Mega Tools break hard blocks no tool is right for in one hit |
 | `/megatools plate_indicator true` or `false` | Loaded Enchantment Plate shown on the tool's slot |
 
-**Operators** can use `/megatools kit` to get a ready-to-test set: a Stone Paxel with 60 uses left and every Mega Tool (with Allthemodium, all four tiers), each with a Support Tool and 64 torches inside; each Mega Tool stores the SFM Label Gun, AE2 Certus Quartz Wrench, Pipez Pipe Wrench, ExtendedAE ME Wireless Setup Kit and Create Wrench (those that are installed), shears with 2 uses left and 3 random storable items; and two Enchantment Plates named *Silk Touch* and *Fortune* holding those enchantments at their highest level, and `/megatools held_light true` or `false` to switch the held tool light on or off for every player on the server (saved in the server's `config/megatools-common.toml`, no restart needed). Both need operator rights, or cheats enabled in singleplayer or on a LAN world.
-
+Server-wide commands need cheats enabled or operator status: `/megatools held_light true` or `false` switches the held tool light for every player, and `/megatools kit` gives a set of filled tools for testing.
 
 ### 3D models or flat textures
 
-By default, the paxels, the Mega Tools and the heads use **3D models**. To use flat 16×16 textures in the vanilla style instead, set **Tool look** to *Flat textures* in the [settings](#settings), or enable the built-in resource pack **Mega Tools Flat Textures** under *Options → Resource Packs*. Both switch the same pack, so each always shows what the other set. The resources reload once, like for any resource pack. The pictures in the in-game guide then show the flat textures.
-
-### Mega Tool animation
-
-**Mega Tool animation** in the [settings](#settings) (`megaToolAnimation` in `config/megatools-common.toml`) switches every Mega Tool between its **Poke** animation (the tool turns forward and pokes the block, the default) and the **Vanilla** tool swing. It works with the 3D models and with the flat textures alike.
+The tools and heads use 3D models by default. For flat 2D textures, set **Tool look** to *Flat textures* in the settings or enable **Mega Tools Flat Textures** under Options > Resource Packs; both switch the same pack. Every tool picture in the in-game guide follows the selected look.
 
 <p align="center">
   <img src="https://i.imgur.com/en7NVAc.png" width="100%" alt="The 3D models (left) and the flat 2D textures (right)">
 </p>
+
 
 ---
 
@@ -461,9 +414,9 @@ All files are in the `config` folder and are created with their defaults on firs
 | `megatools-common.toml` | Tool menu style (`menuStyle`: `ASK`, `CLASSIC` or `ICONS`), each player's own choice | client | the next time a menu opens |
 | `megatools-common.toml` | Held tool light on or off (`heldLight`) | server | at once |
 | `megatools-common.toml` | Mega Tool animation (`megaToolAnimation`: `POKE` or `VANILLA`), each player's own choice | client | at once |
-| `megatools-common.toml` | Loaded plate on the tool's slot (`plateIndicator`), each player's own choice | client | at once |
+| `megatools-common.toml` | Enchantment indicator (`plateIndicator`), each player's own choice | client | at once |
 | `megatools-storage-whitelist.json` | [Items that get the `megatools:storable_item` tag](#which-items-can-be-stored) | server, synced with the tags | on `/reload` |
-| `megatools-tool-aliases.json` | [Auto-swap across mods](#auto-swap-for-tools-from-other-mods) | client | on joining a world |
+| `megatools-tool-aliases.json` | [Auto-swap across groups of mods](#auto-swap-for-tools-from-other-mods) | client | on joining a world |
 | `megatools-default-rules.json` | [Default custom rules](#default-rules) | client | on joining a world |
 
 **Large servers:** the held light is an invisible light block that follows each player holding a tool with torches. Every move is a light update for the server and for the players nearby. Set `heldLight = false` in the server's `megatools-common.toml` to switch it off. Players with a shader pack that supports handheld light, or with a dynamic lights mod (Sodium Dynamic Lights, LambDynamicLights, RyoamicLights), still get their own light. For those players no light block is placed in any case.
