@@ -140,7 +140,7 @@ public final class ToolSwapper
     /** Queues the carried tool when a swapped-out tool is destroyed in a way that skips durability loss. */
     public static void onItemDestroyed(PlayerDestroyItemEvent event)
     {
-        SwapOrigin origin = ModDataComponents.SWAP_ORIGIN.get(event.getOriginal());
+        SwapOrigin origin = ModDataComponents.SWAP_ORIGIN.getEvenIfEmpty(event.getOriginal());
         if (origin != null && event.getEntity() instanceof ServerPlayer player)
             queueRestore(player, origin.tool().copy());
     }

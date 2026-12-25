@@ -19,6 +19,9 @@ import java.util.Objects;
  * <p>Decoded values are cached per NBT tag object, since reads happen every tick and frame. Every write and
  * every stack copy creates new tag objects, so a cached value can't outlive its data. Values must not be
  * modified.
+ *
+ * <p>An empty stack has no data, as in 1.21. In 1.20.1 a stack that was dropped or taken from a slot can stay there
+ * with a count of 0 and all of its NBT, so reading it would duplicate what it carried.
  */
 public final class ModComponent<T>
 {
@@ -43,9 +46,21 @@ public final class ModComponent<T>
         return name;
     }
 
-    /** Returns the value on this stack, or null if it has none or it can't be read. */
-    @SuppressWarnings("unchecked")
+    /** Returns the value on this stack, or null if it is empty, has none or it can't be read. */
     public @Nullable T get(ItemStack stack)
+    {
+        return stack.isEmpty() ? null : getEvenIfEmpty(stack);
+    }
+
+    /**
+     * Returns the value on this stack like {@link #get}, also if its count is 0. Only for a stack that was used up,
+     * never for one that may have been moved.
+     *
+     * @param stack the used up stack
+     * @return the value, or null if it has none or it can't be read
+     */
+    @SuppressWarnings("unchecked")
+    public @Nullable T getEvenIfEmpty(ItemStack stack)
     {
         CompoundTag root = stack.getTagElement(ROOT);
         if (root == null)
@@ -73,6 +88,8 @@ public final class ModComponent<T>
 
     public boolean has(ItemStack stack)
     {
+        if (stack.isEmpty())
+            return false;
         CompoundTag root = stack.getTagElement(ROOT);
         return root != null && root.contains(name);
     }
