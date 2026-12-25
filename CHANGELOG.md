@@ -4,7 +4,9 @@
 
 - More tools in the default storage whitelist: ExtendedAE's ME Wireless Advanced Setup Kit, wrenches from Refined Storage, Masterful Machinery, Dimensional Pockets II, Cosmos Library, Sanguine Networks, Redstone Arsenal and Industrial Foregoing Extra Upgrades (`ifeu`), and linking and configuration tools from more mods.
 - Just Dire Things' Machine Settings Copier wasn't in the default storage whitelist (wrong item id).
-- Existing `megatools-storage-whitelist.json` files don't get the new entries; add them, or delete the file to regenerate it.
+- Fixed the paxel or Mega Tool disappearing when a swapped-out tool clears its data, such as ExtendedAE's ME Wireless Setup Kit after linking two connectors or AE2's Memory Card when cleared.
+- Industrial Foregoing's Machine Settings Copier is no longer in the default storage whitelist: it can't copy settings while swapped out.
+- Existing `megatools-storage-whitelist.json` files don't get these changes; edit them, or delete the file to regenerate it.
 
 ## v1.4
 

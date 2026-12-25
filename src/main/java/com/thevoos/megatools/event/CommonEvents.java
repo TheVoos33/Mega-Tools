@@ -8,6 +8,7 @@ import com.thevoos.megatools.tool.DisabledToolHandler;
 import com.thevoos.megatools.tool.MegaToolMining;
 import com.thevoos.megatools.tool.ToolLightManager;
 import com.thevoos.megatools.tool.PlateHelper;
+import com.thevoos.megatools.tool.SwapOriginGuard;
 import com.thevoos.megatools.tool.ToolSwapper;
 import com.thevoos.megatools.tool.TorchPickup;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -33,6 +34,10 @@ public final class CommonEvents
         MinecraftForge.EVENT_BUS.addListener(ToolSwapper::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(ToolSwapper::onLogout);
         MinecraftForge.EVENT_BUS.addListener(ToolSwapper::onServerStopped);
+        MinecraftForge.EVENT_BUS.addListener(SwapOriginGuard::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(SwapOriginGuard::onPlayerTick);
+        MinecraftForge.EVENT_BUS.addListener(SwapOriginGuard::onLogout);
+        MinecraftForge.EVENT_BUS.addListener(SwapOriginGuard::onServerStopped);
         MinecraftForge.EVENT_BUS.addListener(AnvilGuard::onAnvilUpdate);
 
         MinecraftForge.EVENT_BUS.addListener(DisabledToolHandler::onLeftClickBlock);

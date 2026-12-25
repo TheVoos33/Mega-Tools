@@ -114,7 +114,7 @@ public final class ClientEvents
         // Holding a swapped-out tool, this swaps back like R.
         if (swapLast && ModKeyMappings.modifierMatches(ModKeyMappings.SWAP_LAST))
         {
-            if (ModDataComponents.SWAP_ORIGIN.has(held))
+            if (!AutoSwapClient.getSwapBackIcon(mc.player).isEmpty())
                 ModPackets.sendToServer(new SwapToolPayload(ToolSwapper.SWAP_BACK));
             else if (held.getItem() instanceof MultiToolItem multiTool && multiTool.getTier().hasAutoSwap())
                 ModPackets.sendToServer(new SwapToolPayload(ToolSwapper.SWAP_LAST));
@@ -127,7 +127,7 @@ public final class ClientEvents
 
     private static void handleSwapKey(Minecraft mc, ItemStack held)
     {
-        if (ModDataComponents.SWAP_ORIGIN.has(held))
+        if (!AutoSwapClient.getSwapBackIcon(mc.player).isEmpty())
         {
             ModPackets.sendToServer(new SwapToolPayload(ToolSwapper.SWAP_BACK));
             return;

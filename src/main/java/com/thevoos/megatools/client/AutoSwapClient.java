@@ -72,6 +72,13 @@ public final class AutoSwapClient
     private static List<String> lookAttached = List.of();
     private static Item lookPicked = Items.AIR;
 
+    /** Ticks the swap-back icon stays after the held tool lost its data, until the server has put it back. */
+    private static final int CARRIED_GRACE = 10;
+    private static ItemStack carriedTool = ItemStack.EMPTY; // tool carried by the last held swapped-out tool
+    private static Item carrier = Items.AIR;                // that swapped-out tool
+    private static int carrierSlot = -1;                    // its hotbar slot
+    private static int carriedAge = 0;                      // ticks since its data was last seen
+
     private AutoSwapClient() {}
 
     /** Updates the pre-selection; called every client tick. */
@@ -85,6 +92,7 @@ public final class AutoSwapClient
 
         ItemStack held = mc.player.getMainHandItem();
         int hotbarSlot = mc.player.getInventory().selected;
+        rememberCarriedTool(held, hotbarSlot);
         ItemContainerContents storage = ModDataComponents.TOOL_STORAGE.get(held);
         SwapRules rules = ToolData.getSwapRules(held);
         BlockHitResult hit = targetedBlock(mc);
@@ -297,11 +305,45 @@ public final class AutoSwapClient
         return selected;
     }
 
+    /**
+     * Remembers the tool carried by the held tool. Some tools clear all of their NBT when used; the server puts the
+     * carried tool back ({@code SwapOriginGuard}), and until then the icon would flicker.
+     */
+    private static void rememberCarriedTool(ItemStack held, int hotbarSlot)
+    {
+        SwapOrigin origin = ModDataComponents.SWAP_ORIGIN.get(held);
+        if (origin != null)
+        {
+            carriedTool = origin.tool();
+            carrier = held.getItem();
+            carrierSlot = hotbarSlot;
+            carriedAge = 0;
+        }
+        else if (!isCarrier(held, hotbarSlot) || ++carriedAge > CARRIED_GRACE)
+            forgetCarriedTool();
+    }
+
+    private static void forgetCarriedTool()
+    {
+        carriedTool = ItemStack.EMPTY;
+        carrier = Items.AIR;
+        carrierSlot = -1;
+        carriedAge = 0;
+    }
+
+    /** Returns whether this is still the remembered swapped-out tool, in the same slot. */
+    private static boolean isCarrier(ItemStack held, int hotbarSlot)
+    {
+        return !carriedTool.isEmpty() && hotbarSlot == carrierSlot && held.is(carrier);
+    }
+
     /** Returns the tool a held swapped-out tool swaps back to, or EMPTY. */
     public static ItemStack getSwapBackIcon(Player player)
     {
         SwapOrigin origin = ModDataComponents.SWAP_ORIGIN.get(player.getMainHandItem());
-        return origin != null ? origin.tool() : ItemStack.EMPTY;
+        if (origin != null)
+            return origin.tool();
+        return isCarrier(player.getMainHandItem(), player.getInventory().selected) ? carriedTool : ItemStack.EMPTY;
     }
 
     public static void clear()
@@ -318,5 +360,6 @@ public final class AutoSwapClient
         lastAttached = List.of();
         lastPicked = Items.AIR;
         forgetLook();
+        forgetCarriedTool();
     }
 }

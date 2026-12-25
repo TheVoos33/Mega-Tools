@@ -54,6 +54,7 @@ public final class ToolSwapper
         if (player.containerMenu instanceof ToolMenu)
             player.closeContainer();
 
+        SwapOriginGuard.check(player); // the held tool may have lost its data since the last tick
         ItemStack held = player.getMainHandItem();
 
         SwapOrigin origin = ModDataComponents.SWAP_ORIGIN.get(held);

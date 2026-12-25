@@ -324,7 +324,7 @@ public final class StorageWhitelist
         DEFAULT_ITEMS.put("botania", List.of("botania:twig_wand", "botania:dreamwood_wand"));
         DEFAULT_ITEMS.put("logisticsnetworks", List.of("logisticsnetworks:wrench", "logisticsnetworks:pattern_setter"));
         DEFAULT_ITEMS.put("transfer_labels", List.of("transfer_labels:label_accessor"));
-        DEFAULT_ITEMS.put("industrialforegoing", List.of("industrialforegoing:machine_settings_copier"));
+        // Not Industrial Foregoing's machine_settings_copier: with any NBT, like a swapped-out tool's, it only pastes.
         DEFAULT_ITEMS.put("ifeu", List.of("ifeu:wrench", "ifeu:configuration_tool", "ifeu:connect_tool"));
         DEFAULT_ITEMS.put("justdirethings", List.of("justdirethings:machine_settings_copier"));
         DEFAULT_ITEMS.put("mekanism", List.of("mekanism:configuration_card"));
