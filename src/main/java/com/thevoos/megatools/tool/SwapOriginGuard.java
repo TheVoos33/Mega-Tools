@@ -42,8 +42,10 @@ public final class SwapOriginGuard
      */
     public static void onServerTick(TickEvent.ServerTickEvent event)
     {
-        if (event.phase == TickEvent.Phase.START && !HELD.isEmpty())
-            List.copyOf(HELD.keySet()).forEach(SwapOriginGuard::check); // a copy, as check changes the map
+        if (event.phase != TickEvent.Phase.START || HELD.isEmpty())
+            return;
+        HELD.keySet().removeIf(ServerPlayer::isRemoved); // respawning replaces the player object
+        List.copyOf(HELD.keySet()).forEach(SwapOriginGuard::check); // a copy, as check changes the map
     }
 
     /**

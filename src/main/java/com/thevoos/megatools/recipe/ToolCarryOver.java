@@ -211,11 +211,12 @@ public final class ToolCarryOver
      * Returns the inventory of a craft as a crafting grid, or null if it isn't one. AE2's terminals send a plain
      * container; its grid is wrapped with the same stacks, so changes to them reach the terminal.
      */
-    private static @Nullable CraftingContainer craftingGrid(Player player, Container inventory)
+    private static @Nullable CraftingContainer craftingGrid(Player player, @Nullable Container inventory)
     {
         if (inventory instanceof CraftingContainer grid)
             return grid;
-        if (inventory.getContainerSize() != TABLE_WIDTH * TABLE_WIDTH)
+        // null if a mod reports a craft without its grid
+        if (inventory == null || inventory.getContainerSize() != TABLE_WIDTH * TABLE_WIDTH)
             return null;
         NonNullList<ItemStack> stacks = NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
         for (int i = 0; i < stacks.size(); i++)

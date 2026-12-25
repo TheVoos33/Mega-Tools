@@ -1,16 +1,23 @@
 # Changelog
 
-## Unreleased
+## v1.4.1
 
-- New command `/megatools recover`, for every player and without cheats: gives back a paxel or Mega Tool that disappeared together with its swapped-out tool because of a bug. Tools that burned, exploded, despawned or broke can't be recovered.
+Bug fixes for tools that are lost or duplicated while swapped out. Update both the client and the server.
+
+### Added
+- New command `/megatools recover`, for every player and without cheats: gives back a paxel or Mega Tool that disappeared together with its swapped-out tool because of a bug, such as shift-clicking the result out of a Refined Storage crafting grid. Tools that burned, exploded, despawned or broke can't be recovered, and neither can tools lost before this version.
 - More tools in the default storage whitelist: ExtendedAE's ME Wireless Advanced Setup Kit, wrenches from Refined Storage, Masterful Machinery, Dimensional Pockets II, Cosmos Library, Sanguine Networks, Redstone Arsenal and Industrial Foregoing Extra Upgrades (`ifeu`), and linking and configuration tools from more mods.
+
+### Fixed
+- Duplication bug: after dropping a swapped-out tool, the swap key gave the paxel or Mega Tool back while the dropped tool still had it inside.
+- The paxel or Mega Tool disappeared when a swapped-out tool cleared its data, such as ExtendedAE's ME Wireless Setup Kit after linking two connectors or AE2's Memory Card when cleared.
+- The paxel or Mega Tool was lost when a swapped-out tool was used up by a recipe in an AE2 crafting terminal.
 - Just Dire Things' Machine Settings Copier wasn't in the default storage whitelist (wrong item id).
-- Fixed the paxel or Mega Tool disappearing when a swapped-out tool clears its data, such as ExtendedAE's ME Wireless Setup Kit after linking two connectors or AE2's Memory Card when cleared.
-- Fixed a duplication bug: after dropping a swapped-out tool, the swap key gave the paxel or Mega Tool back while the dropped tool still had it inside.
-- Fixed the paxel or Mega Tool being lost when a swapped-out tool is used up by a recipe in an AE2 crafting terminal.
-- Allthemodium's alloy paxel and ProjectE's Red Matter Katar can no longer be stored in tools: they were allowed because their mods tag them as shears.
+
+### Changed
+- Allthemodium's alloy paxel and ProjectE's Red Matter Katar can no longer be stored in tools: they were allowed because their mods tag them as shears. Take them out of your tools before updating.
 - Industrial Foregoing's Machine Settings Copier is no longer in the default storage whitelist: it can't copy settings while swapped out.
-- Existing `megatools-storage-whitelist.json` files don't get these changes; edit them, or delete the file to regenerate it.
+- Existing `megatools-storage-whitelist.json` files don't get the whitelist changes; edit them, or delete the file to regenerate it.
 
 ## v1.4
 
