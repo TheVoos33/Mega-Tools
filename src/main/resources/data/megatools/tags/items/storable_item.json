@@ -7,5 +7,9 @@
     { "id": "#forge:shears", "required": false },
     { "id": "#immersiveengineering:tools/screwdrivers", "required": false },
     { "id": "#railcraft:crowbar", "required": false }
+  ],
+  "remove": [
+    { "id": "allthemodium:alloy_paxel", "required": false },
+    { "id": "projecte:rm_katar", "required": false }
   ]
 }
