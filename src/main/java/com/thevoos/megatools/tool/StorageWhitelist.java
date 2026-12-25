@@ -290,7 +290,12 @@ public final class StorageWhitelist
                 "mininggadgets:mininggadget_simple", "mininggadgets:mininggadget_fancy", "mininggadgets:mininggadget"));
         DEFAULT_ITEMS.put("ae2", List.of("ae2:memory_card"));
         DEFAULT_ITEMS.put("ae2netanalyser", List.of("ae2netanalyser:network_analyser"));
-        DEFAULT_ITEMS.put("expatternprovider", List.of("expatternprovider:wireless_tool")); // ExtendedAE
+        DEFAULT_ITEMS.put("expatternprovider", List.of(
+                "expatternprovider:wireless_tool", "expatternprovider:wireless_advanced_tool")); // ExtendedAE
+        DEFAULT_ITEMS.put("extendedae_plus", List.of("extendedae_plus:mirror_pattern_binding_tool"));
+        DEFAULT_ITEMS.put("betterp2p", List.of("betterp2p:advanced_memory_card"));
+        DEFAULT_ITEMS.put("crazyae2addons", List.of("crazyae2addons:cpu_prio_tuner"));
+        DEFAULT_ITEMS.put("refinedstorage", List.of("refinedstorage:wrench"));
         DEFAULT_ITEMS.put("advancedperipherals", List.of("advancedperipherals:computer_tool", "advancedperipherals:memory_card"));
         DEFAULT_ITEMS.put("integrateddynamics", List.of("integrateddynamics:labeller"));
         DEFAULT_ITEMS.put("functionalstorage", List.of("functionalstorage:configuration_tool", "functionalstorage:linking_tool"));
@@ -316,16 +321,26 @@ public final class StorageWhitelist
         DEFAULT_ITEMS.put("mcwroofs", List.of("mcwroofs:roofing_hammer"));
         DEFAULT_ITEMS.put("minecolonies", List.of(
                 "minecolonies:assistanthammer_iron", "minecolonies:assistanthammer_gold", "minecolonies:assistanthammer_diamond"));
-        DEFAULT_ITEMS.put("botania", List.of("botania:twig_wand"));
-        DEFAULT_ITEMS.put("logisticsnetworks", List.of("logisticsnetworks:wrench"));
+        DEFAULT_ITEMS.put("botania", List.of("botania:twig_wand", "botania:dreamwood_wand"));
+        DEFAULT_ITEMS.put("logisticsnetworks", List.of("logisticsnetworks:wrench", "logisticsnetworks:pattern_setter"));
         DEFAULT_ITEMS.put("transfer_labels", List.of("transfer_labels:label_accessor"));
         DEFAULT_ITEMS.put("industrialforegoing", List.of("industrialforegoing:machine_settings_copier"));
-        DEFAULT_ITEMS.put("justdirethings", List.of("justdirethings:machinesettingscopier"));
+        DEFAULT_ITEMS.put("ifeu", List.of("ifeu:wrench", "ifeu:configuration_tool", "ifeu:connect_tool"));
+        DEFAULT_ITEMS.put("justdirethings", List.of("justdirethings:machine_settings_copier"));
         DEFAULT_ITEMS.put("mekanism", List.of("mekanism:configuration_card"));
         DEFAULT_ITEMS.put("hostilenetworks", List.of("hostilenetworks:fab_directive"));
         DEFAULT_ITEMS.put("crystalix", List.of("crystalix:crystalix_wand"));
         DEFAULT_ITEMS.put("rechiseled", List.of("rechiseled:chisel"));
         DEFAULT_ITEMS.put("chisel", List.of("chisel:chisel"));
         DEFAULT_ITEMS.put("chipped", List.of("chipped:chisel"));
+        DEFAULT_ITEMS.put("mm", List.of("mm:wrench", "mm:network_linker", "mm:priority_setter")); // Masterful Machinery
+        DEFAULT_ITEMS.put("dimensionalpocketsii", List.of("dimensionalpocketsii:dimensional_wrench"));
+        DEFAULT_ITEMS.put("cosmoslibrary", List.of("cosmoslibrary:cosmos_wrench"));
+        DEFAULT_ITEMS.put("sanguine_networks", List.of("sanguine_networks:wrench"));
+        DEFAULT_ITEMS.put("redstone_arsenal", List.of("redstone_arsenal:flux_wrench"));
+        DEFAULT_ITEMS.put("nuclearcraft", List.of("nuclearcraft:multitool"));
+        DEFAULT_ITEMS.put("skylogistics", List.of("skylogistics:configurator"));
+        DEFAULT_ITEMS.put("cyclic", List.of("cyclic:rotation_wand"));
+        DEFAULT_ITEMS.put("ironfurnaces", List.of("ironfurnaces:item_copy"));
     }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- More tools in the default storage whitelist: ExtendedAE's ME Wireless Advanced Setup Kit, wrenches from Refined Storage, Masterful Machinery, Dimensional Pockets II, Cosmos Library, Sanguine Networks, Redstone Arsenal and Industrial Foregoing Extra Upgrades (`ifeu`), and linking and configuration tools from more mods.
+- Just Dire Things' Machine Settings Copier wasn't in the default storage whitelist (wrong item id).
+- Existing `megatools-storage-whitelist.json` files don't get the new entries; add them, or delete the file to regenerate it.
+
 ## v1.4
 
 Clients and servers must both run v1.4.
