@@ -96,7 +96,8 @@ public final class SwapOriginGuard
             ItemStack stack = player.getItemInHand(hand);
             Held before = held == null ? null : held[hand.ordinal()];
             if (before != null && before.stack() == stack && !stack.isEmpty()
-                    && !ModDataComponents.SWAP_ORIGIN.has(stack))
+                    && !ModDataComponents.SWAP_ORIGIN.has(stack)
+                    && !LostToolTracker.isRecovered(player.server, before.origin()))
             {
                 ModDataComponents.SWAP_ORIGIN.set(stack, before.origin());
                 restored = true;
@@ -108,6 +109,12 @@ public final class SwapOriginGuard
                 if (held != null)
                     held[hand.ordinal()] = null;
                 continue;
+            }
+            if (origin.id() == null) // here, so that data put back later has the same id
+            {
+                origin = origin.withNewId();
+                ModDataComponents.SWAP_ORIGIN.set(stack, origin);
+                origin = ModDataComponents.SWAP_ORIGIN.get(stack);
             }
             any = true;
             if (held == null)

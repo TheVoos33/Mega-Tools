@@ -4,6 +4,7 @@ import com.thevoos.megatools.component.ModDataComponents;
 import com.thevoos.megatools.component.SwapOrigin;
 import com.thevoos.megatools.items.MultiToolItem;
 import com.thevoos.megatools.items.ToolTier;
+import com.thevoos.megatools.tool.LostToolTracker;
 import com.thevoos.megatools.tool.ToolData;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
@@ -277,6 +278,8 @@ public final class ToolCarryOver
                 continue;
             ItemStack tool = origin.tool().copy();
             ModDataComponents.SWAP_ORIGIN.remove(stack); // so it can't exist twice
+            if (!LostToolTracker.claim(origin))
+                continue;
             player.displayClientMessage(Component.translatable("message.megatools.swap_restored", tool.getHoverName()), true);
             if (!player.getInventory().add(tool))
                 player.drop(tool, false);

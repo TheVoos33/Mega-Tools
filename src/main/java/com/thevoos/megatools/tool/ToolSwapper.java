@@ -104,6 +104,13 @@ public final class ToolSwapper
 
     private static void swapBack(ServerPlayer player, ItemStack held, SwapOrigin origin)
     {
+        if (!LostToolTracker.claim(origin))
+        {
+            ModDataComponents.SWAP_ORIGIN.remove(held);
+            player.displayClientMessage(Component.translatable("message.megatools.already_recovered",
+                    origin.tool().getHoverName()), true);
+            return;
+        }
         ItemStack megaTool = origin.tool().copy();
         ItemStack returned = held.copy();
         ModDataComponents.SWAP_ORIGIN.remove(returned);
@@ -133,7 +140,7 @@ public final class ToolSwapper
     public static void onToolBreaking(ItemStack stack, @Nullable LivingEntity owner)
     {
         SwapOrigin origin = ModDataComponents.SWAP_ORIGIN.get(stack);
-        if (origin != null && owner != null)
+        if (origin != null && owner != null && !owner.level().isClientSide() && LostToolTracker.claim(origin))
             queueRestore(owner, origin.tool().copy());
     }
 
@@ -141,7 +148,7 @@ public final class ToolSwapper
     public static void onItemDestroyed(PlayerDestroyItemEvent event)
     {
         SwapOrigin origin = ModDataComponents.SWAP_ORIGIN.getEvenIfEmpty(event.getOriginal());
-        if (origin != null && event.getEntity() instanceof ServerPlayer player)
+        if (origin != null && event.getEntity() instanceof ServerPlayer player && LostToolTracker.claim(origin))
             queueRestore(player, origin.tool().copy());
     }
 

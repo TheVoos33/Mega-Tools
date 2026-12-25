@@ -13,6 +13,8 @@ import com.thevoos.megatools.items.ModItems;
 import com.thevoos.megatools.items.ModTags;
 import com.thevoos.megatools.items.SupportToolItem;
 import com.thevoos.megatools.menu.ToolMenu;
+import com.thevoos.megatools.tool.LostToolTracker;
+import com.thevoos.megatools.tool.LostTools;
 import com.thevoos.megatools.tool.ToolData;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -34,8 +36,10 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Server commands, operator only:
+ * Server commands, operator only except {@code recover}:
  * <ul>
+ *   <li>{@code /megatools recover}: gives the player their tools that were lost while swapped out because of a bug
+ *   (see {@link LostToolTracker}). For every player.</li>
  *   <li>{@code /megatools kit}: gives the player a worn Stone Paxel and every Mega Tool, each with a Support
  *   Tool and torches, the Mega Tools with storable tools inside, and Silk Touch and Fortune Enchantment Plates.</li>
  *   <li>{@code /megatools held_light [true|false]}: shows or sets {@link Config#HELD_LIGHT} for the server.</li>
@@ -57,6 +61,8 @@ public final class MegaToolsCommand
     public static void onRegisterCommands(RegisterCommandsEvent event)
     {
         event.getDispatcher().register(Commands.literal(MegaTools.MODID)
+                .then(Commands.literal("recover")
+                        .executes(ctx -> recover(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("kit")
                         .requires(source -> source.hasPermission(Commands.LEVEL_ADMINS))
                         .executes(MegaToolsCommand::giveKit))
@@ -73,6 +79,38 @@ public final class MegaToolsCommand
                                     ctx.getSource().sendSuccess(() -> heldLightMessage(), true); // broadcast to other operators
                                     return Command.SINGLE_SUCCESS;
                                 }))));
+    }
+
+    /**
+     * Gives the player their lost tools, as many as fit in the inventory.
+     *
+     * @param player the player
+     * @return the number of tools given
+     */
+    public static int recover(ServerPlayer player)
+    {
+        LostTools tools = LostTools.get(player.server);
+        List<LostTools.Lost> lost = tools.of(player.getUUID());
+        if (lost.isEmpty())
+            player.sendSystemMessage(Component.translatable("command.megatools.recover.none"));
+        int given = 0;
+        for (LostTools.Lost entry : lost)
+        {
+            if (player.getInventory().getFreeSlot() < 0)
+            {
+                player.sendSystemMessage(Component.translatable("command.megatools.recover.full", lost.size() - given));
+                break;
+            }
+            ItemStack tool = entry.origin().tool().copy();
+            Component name = tool.getHoverName();
+            tools.recover(entry.origin().id()); // first, so the old copy can't be used as well
+            player.getInventory().add(tool);
+            MegaTools.LOGGER.info("{} recovered the lost {} (swap {})", player.getGameProfile().getName(),
+                    name.getString(), entry.origin().id());
+            player.sendSystemMessage(Component.translatable("command.megatools.recover.success", name));
+            given++;
+        }
+        return given;
     }
 
     private static int showHeldLight(CommandContext<CommandSourceStack> ctx)

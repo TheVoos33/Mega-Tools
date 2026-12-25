@@ -5,6 +5,7 @@ import com.thevoos.megatools.items.EnchantmentPlateItem;
 import com.thevoos.megatools.recipe.ToolCarryOver;
 import com.thevoos.megatools.tool.AnvilGuard;
 import com.thevoos.megatools.tool.DisabledToolHandler;
+import com.thevoos.megatools.tool.LostToolTracker;
 import com.thevoos.megatools.tool.MegaToolMining;
 import com.thevoos.megatools.tool.ToolLightManager;
 import com.thevoos.megatools.tool.PlateHelper;
@@ -38,6 +39,11 @@ public final class CommonEvents
         MinecraftForge.EVENT_BUS.addListener(SwapOriginGuard::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(SwapOriginGuard::onLogout);
         MinecraftForge.EVENT_BUS.addListener(SwapOriginGuard::onServerStopped);
+        MinecraftForge.EVENT_BUS.addListener(LostToolTracker::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(LostToolTracker::onEntityJoin);
+        MinecraftForge.EVENT_BUS.addListener(LostToolTracker::onLogout);
+        MinecraftForge.EVENT_BUS.addListener(LostToolTracker::onServerStopping);
+        MinecraftForge.EVENT_BUS.addListener(LostToolTracker::onServerStopped);
         MinecraftForge.EVENT_BUS.addListener(AnvilGuard::onAnvilUpdate);
 
         MinecraftForge.EVENT_BUS.addListener(DisabledToolHandler::onLeftClickBlock);

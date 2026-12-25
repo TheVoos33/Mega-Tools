@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New command `/megatools recover`, for every player and without cheats: gives back a paxel or Mega Tool that disappeared together with its swapped-out tool because of a bug. Tools that burned, exploded, despawned or broke can't be recovered.
 - More tools in the default storage whitelist: ExtendedAE's ME Wireless Advanced Setup Kit, wrenches from Refined Storage, Masterful Machinery, Dimensional Pockets II, Cosmos Library, Sanguine Networks, Redstone Arsenal and Industrial Foregoing Extra Upgrades (`ifeu`), and linking and configuration tools from more mods.
 - Just Dire Things' Machine Settings Copier wasn't in the default storage whitelist (wrong item id).
 - Fixed the paxel or Mega Tool disappearing when a swapped-out tool clears its data, such as ExtendedAE's ME Wireless Setup Kit after linking two connectors or AE2's Memory Card when cleared.

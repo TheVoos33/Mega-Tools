@@ -385,6 +385,8 @@ The above settings can also be changed with chat commands. Type a command withou
 | `/megatools one_hit_hard_blocks true` or `false` | Mega Tools break hard blocks no tool is right for in one hit |
 | `/megatools plate_indicator true` or `false` | Loaded Enchantment Plate shown on the tool's slot |
 
+`/megatools recover` works for every player, without cheats: it gives back a paxel or Mega Tool that disappeared together with its swapped-out tool because of a bug, usually with another mod. Tools that were dropped (and then burned, exploded or despawned), broke, or were left in a container or grave don't count as lost. The swapped-out tool itself isn't given back, and if it turns up again it no longer carries your tool.
+
 Server-wide commands need cheats enabled or operator status: `/megatools held_light true` or `false` switches the held tool light for every player, and `/megatools kit` gives a set of filled tools for testing.
 
 ### 3D models or flat textures
