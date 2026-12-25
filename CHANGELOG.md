@@ -6,6 +6,7 @@
 - Just Dire Things' Machine Settings Copier wasn't in the default storage whitelist (wrong item id).
 - Fixed the paxel or Mega Tool disappearing when a swapped-out tool clears its data, such as ExtendedAE's ME Wireless Setup Kit after linking two connectors or AE2's Memory Card when cleared.
 - Fixed a duplication bug: after dropping a swapped-out tool, the swap key gave the paxel or Mega Tool back while the dropped tool still had it inside.
+- Fixed the paxel or Mega Tool being lost when a swapped-out tool is used up by a recipe in an AE2 crafting terminal.
 - Allthemodium's alloy paxel and ProjectE's Red Matter Katar can no longer be stored in tools: they were allowed because their mods tag them as shears.
 - Industrial Foregoing's Machine Settings Copier is no longer in the default storage whitelist: it can't copy settings while swapped out.
 - Existing `megatools-storage-whitelist.json` files don't get these changes; edit them, or delete the file to regenerate it.

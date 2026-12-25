@@ -7,12 +7,15 @@ import com.thevoos.megatools.items.ToolTier;
 import com.thevoos.megatools.tool.ToolData;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +31,9 @@ import java.util.Optional;
  */
 public final class ToolCarryOver
 {
+    /** Width and height of a crafting table's grid. */
+    private static final int TABLE_WIDTH = 3;
+
     private ToolCarryOver() {}
 
     /** Returns the tool ingredient to copy from: the first with contents, else the first tool, or EMPTY. */
@@ -134,7 +140,10 @@ public final class ToolCarryOver
     public static void onItemCrafted(PlayerEvent.ItemCraftedEvent event)
     {
         Player player = event.getEntity();
-        if (player.level().isClientSide() || !(event.getInventory() instanceof CraftingContainer grid))
+        if (player.level().isClientSide())
+            return;
+        CraftingContainer grid = craftingGrid(player, event.getInventory());
+        if (grid == null)
             return;
         // Fires for every craft; skip the recipe lookup unless relevant.
         boolean swappedOut = containsSwappedOutTool(grid);
@@ -195,6 +204,22 @@ public final class ToolCarryOver
         }
         if (refunded)
             player.displayClientMessage(Component.translatable("message.megatools.contents_returned"), true);
+    }
+
+    /**
+     * Returns the inventory of a craft as a crafting grid, or null if it isn't one. AE2's terminals send a plain
+     * container; its grid is wrapped with the same stacks, so changes to them reach the terminal.
+     */
+    private static @Nullable CraftingContainer craftingGrid(Player player, Container inventory)
+    {
+        if (inventory instanceof CraftingContainer grid)
+            return grid;
+        if (inventory.getContainerSize() != TABLE_WIDTH * TABLE_WIDTH)
+            return null;
+        NonNullList<ItemStack> stacks = NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
+        for (int i = 0; i < stacks.size(); i++)
+            stacks.set(i, inventory.getItem(i));
+        return new TransientCraftingContainer(player.containerMenu, TABLE_WIDTH, TABLE_WIDTH, stacks);
     }
 
     /** Returns the tool in the grid that is the same item as the result, or EMPTY. */
